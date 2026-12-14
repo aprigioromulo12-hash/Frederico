@@ -39,7 +39,8 @@ jobs:
 
       - name: Generate the Android project
         run: |
-          npm install --ignore-scripts --no-audit --no-fund
+          npm install --global npm@11
+          npm install --ignore-scripts --no-audit --no-fund --package-lock=false
           npm run dev > "$RUNNER_TEMP/noct-dev.log" 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
