@@ -32,6 +32,19 @@ test('parseCommand recognizes local system commands', () => {
   assert.deepEqual(parseCommand('!limpar', cfg, false), { kind: 'local', command: 'limpar' });
 });
 
+test('Luma and web search commands request online research', () => {
+  const cfg = {directMode: false, learnMode: false, winVsRedMode: false};
+  assert.deepEqual(parseCommand('!luma', cfg, false), {
+    kind: 'search',
+    query: 'Pesquise na web um fato-surpresa atual, curioso e verificável. Resuma em português e cite as fontes.',
+  });
+  assert.deepEqual(parseCommand('!buscar clima de Recife hoje', cfg, false), {
+    kind: 'search',
+    query: 'clima de Recife hoje',
+  });
+  assert.equal(parseCommand('!buscar', cfg, false).kind, 'search');
+});
+
 test('parseCommand handles image commands (create, modify, read)', () => {
   const cfg = { directMode: false, learnMode: false, winVsRedMode: false };
   assert.deepEqual(parseCommand('!imagem gato astronauta', cfg, false), {
@@ -138,7 +151,13 @@ test('filterMemory filters by text query and role', () => {
 test('buildBackupPayload and parseImportedMemory round-trip cleanly', () => {
   const items: MemoryEntry[] = [
     { id: '1', role: 'faixa', text: 'Oi NOCT', data: '11:00' },
-    { id: '2', role: 'luna', text: 'Na escuta, Faixa.', data: '11:01' },
+    {
+      id: '2',
+      role: 'luna',
+      text: 'Na escuta, Faixa.',
+      data: '11:01',
+      sources: [{title: 'NASA', url: 'https://science.nasa.gov/'}],
+    },
   ];
   const payload = buildBackupPayload(items, 'full', undefined, '2026-11-12T12:00:00.000Z');
   assert.equal(payload.totalMemories, 2);
@@ -148,6 +167,9 @@ test('buildBackupPayload and parseImportedMemory round-trip cleanly', () => {
   assert.equal(imported.length, 2);
   assert.equal(imported[1].role, 'luna');
   assert.equal(imported[1].text, 'Na escuta, Faixa.');
+  assert.deepEqual(imported[1].sources, [
+    {title: 'NASA', url: 'https://science.nasa.gov/'},
+  ]);
 
   assert.throws(() => parseImportedMemory('{"invalid": true}'));
 });

@@ -12,6 +12,7 @@ import type {
   ThinkMode,
   UiDensity,
   UiLayoutConfig,
+  WebSearchSource,
 } from '../models/noct.types';
 
 export const MAX_MEMORY_RECORDS = 500;
@@ -86,6 +87,8 @@ export const DEFAULT_CONFIG: NoctConfig = {
 
 export const COMMANDS_HELP = [
   'Comandos do Terminal NOCT V12 (00_48):',
+  '• !luma — A Luma pesquisa na web um fato-surpresa e mostra as fontes',
+  '• !buscar <tema> — Pesquisa na web com fontes verificáveis',
   '• !pergunta <msg> — Conversa com memória viva (até 30 últimos registros)',
   '• !key88 <msg> — Uso Especial da Key 8.8 (raciocínio aprofundado e rota prioritária)',
   '• !winvsred <cenário> — Análise matemática Win vs Red, stop-loss e stop-win',
@@ -109,6 +112,7 @@ export const COMMANDS_HELP = [
 
 export type ParsedCommand =
   | { kind: 'local'; command: 'ajuda' | 'backup' | 'limpar' }
+  | { kind: 'search'; query: string }
   | {
       kind: 'image';
       action: 'create' | 'modify' | 'read';
@@ -200,11 +204,29 @@ export function parseImportedMemory(rawText: string): MemoryEntry[] {
         const text = String(item['text'] ?? item['texto'] ?? '').trim();
         const data = String(item['data'] ?? new Date().toLocaleString('pt-BR'));
         const id = String(item['id'] ?? `imp_${Date.now()}_${idx}`);
+        const sources = Array.isArray(item['sources'])
+          ? item['sources'].flatMap((source): WebSearchSource[] => {
+              if (!source || typeof source !== 'object') return [];
+              const record = source as Record<string, unknown>;
+              if (typeof record['url'] !== 'string') return [];
+              try {
+                const url = new URL(record['url']);
+                if (url.protocol !== 'https:' || url.username || url.password) return [];
+                return [{
+                  title: String(record['title'] ?? url.hostname).slice(0, 200),
+                  url: url.href,
+                }];
+              } catch {
+                return [];
+              }
+            })
+          : [];
         return {
           id,
           role,
           text: text || '(registro vazio)',
           data,
+          ...(sources.length > 0 ? {sources} : {}),
           ...(typeof item['model'] === 'string' ? { model: item['model'] } : {}),
           ...(typeof item['imageUrl'] === 'string' ? { imageUrl: item['imageUrl'] } : {}),
         };
@@ -229,6 +251,22 @@ export function parseCommand(
   }
   if (lower === '!limpar') {
     return { kind: 'local', command: 'limpar' };
+  }
+  if (lower === '!luma' || lower === '!surpresa') {
+    return {
+      kind: 'search',
+      query:
+        'Pesquise na web um fato-surpresa atual, curioso e verificável. Resuma em português e cite as fontes.',
+    };
+  }
+  if (/^!buscar(?:\s|$)/i.test(text)) {
+    const query = text.replace(/^!buscar\s*/i, '').trim();
+    return {
+      kind: 'search',
+      query:
+        query ||
+        'Pesquise na web um fato-surpresa atual, curioso e verificável. Resuma em português e cite as fontes.',
+    };
   }
 
   // Image creation

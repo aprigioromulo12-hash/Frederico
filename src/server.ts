@@ -5,6 +5,7 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import {
+  type GroundingChunk,
   GoogleGenAI,
   LiveServerMessage,
   Modality,
@@ -48,6 +49,7 @@ import type {
   OfflineContextBaseId,
   ServerKeySlotId,
   ServerKeySlotStatus,
+  WebSearchSource,
 } from './app/models/noct.types';
 import {
   LOCKED_IDENTITY_ANCHOR,
@@ -312,6 +314,39 @@ function extractTokenUsage(usageMetadata?: {
   return {promptTokens, candidatesTokens, totalTokens};
 }
 
+function extractWebSearchSources(chunks: GroundingChunk[] = []): WebSearchSource[] {
+  const seen = new Set<string>();
+  const sources: WebSearchSource[] = [];
+
+  for (const chunk of chunks) {
+    const uri = chunk.web?.uri;
+    if (!uri) continue;
+
+    try {
+      const url = new URL(uri);
+      if (
+        url.protocol !== 'https:' ||
+        url.username ||
+        url.password ||
+        seen.has(url.href)
+      ) {
+        continue;
+      }
+      seen.add(url.href);
+      sources.push({
+        title: String(chunk.web?.title || url.hostname).slice(0, 200),
+        url: url.href,
+      });
+    } catch {
+      continue;
+    }
+
+    if (sources.length === 8) break;
+  }
+
+  return sources;
+}
+
 function buildSystemInstruction(params: {
   mode: string;
   profile: string;
@@ -319,6 +354,7 @@ function buildSystemInstruction(params: {
   memoryContext: string;
   aiControl?: Partial<AiControlConfig>;
   offlineContextSnippet?: string;
+  webSearch?: boolean;
 }): string {
   const {mode, profile, personaName, memoryContext, aiControl, offlineContextSnippet} = params;
   const userLabel = personaName.trim() || 'Faixa';
@@ -380,6 +416,14 @@ ${truthBlock}
 ${offlineContextSnippet ? `\n[BASES OFFLINE SINCRONIZADAS (THOMAS & REAL) · LATÊNCIA ZERO]\n${offlineContextSnippet}\n` : ''}
 [MEMÓRIA VIVA REAL - CONTEXTO ATIVO]
 ${memoryContext || '(primeira conversa)'}
+
+[AUTONOMIA RESPONSÁVEL — LUMA]
+- Avance sem pedir permissão para explicar, resumir, criar rascunhos, sugerir ideias ou resolver tarefas somente conversacionais.
+- Se faltarem detalhes não essenciais, adote um padrão seguro, diga brevemente a suposição e entregue uma solução útil.
+- Faça uma pergunta curta somente quando faltar informação essencial ou quando opções mudarem materialmente o resultado.
+- Não invente dados pessoais, fatos, lembranças ou capacidades; diferencie claramente fatos, estimativas e suposições.
+- Nunca diga que executou uma ação externa. Para apagar dados, publicar/enviar conteúdo, compartilhar informações privadas, compras ou outras ações irreversíveis, peça confirmação explícita antes.
+${params.webSearch ? '- BUSCA WEB ATIVA: pesquise usando a ferramenta Google Search, responda somente com informações apoiadas pelas fontes retornadas e não invente citações.\n- Pesquise apenas o assunto público pedido; nunca envie senhas, dados pessoais ou conteúdo privado da memória como consulta.' : ''}
 
 [DIRETRIZ DO MODO ATUAL: ${mode.toUpperCase()}]
 ${modeDirectives[mode] || modeDirectives['normal']}
@@ -1046,10 +1090,12 @@ app.post('/api/think', async (req: Request, res: Response) => {
       personaName?: string;
       attachments?: ThinkAttachment[];
       aiControl?: Partial<AiControlConfig>;
+      webSearch?: boolean;
     };
 
     const mode = String(body.mode || 'normal');
     const useSpecialKey88 = Boolean(body.specialKey88 || mode === 'key88');
+    const webSearch = body.webSearch === true;
     const aiControl = body.aiControl;
     const contextWindow = Math.min(
       30,
@@ -1057,13 +1103,25 @@ app.post('/api/think', async (req: Request, res: Response) => {
     );
 
     const prompt = String(body.prompt ?? '').trim();
-    const attachments = Array.isArray(body.attachments) ? body.attachments : [];
+    const attachments = webSearch
+      ? []
+      : Array.isArray(body.attachments)
+        ? body.attachments
+        : [];
     if (!prompt && attachments.length === 0) {
       res.status(400).json({error: 'Prompt vazio e sem anexos.'});
       return;
     }
+    if (webSearch && prompt.length > 1000) {
+      res.status(400).json({error: 'A consulta de busca deve ter até 1000 caracteres.'});
+      return;
+    }
 
-    const memory = Array.isArray(body.memory) ? body.memory : [];
+    const memory = webSearch
+      ? []
+      : Array.isArray(body.memory)
+        ? body.memory
+        : [];
     const memoryContext = memory
       .slice(-contextWindow)
       .map((m) => `[${m.data || ''}] ${(m.role || 'faixa').toUpperCase()}: ${m.text || ''}`)
@@ -1098,12 +1156,13 @@ app.post('/api/think', async (req: Request, res: Response) => {
       memoryContext,
       aiControl,
       offlineContextSnippet,
+      webSearch,
     }) + (useSpecialKey88 && mode !== 'key88'
       ? '\n\n[KEY 8.8 PRIORIDADE ESPECIAL]\nModo Especial Key 8.8 ativo: priorize precisão factual, profundidade analítica e plano acionável imediato.'
       : '');
 
     const maint = getKeyMaintenanceState();
-    if (maint.routingPolicy === 'local-first' && attachments.length === 0) {
+    if (maint.routingPolicy === 'local-first' && attachments.length === 0 && !webSearch) {
       const localNode = getMeshRuntimeState().nodes.find(
         (n) => n.id === 'node-local' && n.enabled && n.endpointUrl,
       );
@@ -1171,6 +1230,10 @@ app.post('/api/think', async (req: Request, res: Response) => {
     )[] = [];
 
     let composedPrompt = prompt || 'Analise os arquivos anexados.';
+    if (webSearch) {
+      composedPrompt +=
+        '\n\nPesquise na web antes de responder. Use apenas afirmações apoiadas pelas fontes retornadas e destaque qualquer incerteza.';
+    }
     for (const att of attachments) {
       if (att.data && att.mime?.startsWith('image/')) {
         parts.push({
@@ -1224,6 +1287,12 @@ app.post('/api/think', async (req: Request, res: Response) => {
             required: ['cot', 'answer'],
           },
         };
+
+        if (webSearch) {
+          delete configObj['responseMimeType'];
+          delete configObj['responseSchema'];
+          configObj['tools'] = [{googleSearch: {}}];
+        }
 
         // Gemini 4 models prohibit sampling parameters (temperature, topP, topK, candidateCount)
         if (!isGemini4) {
@@ -1283,6 +1352,13 @@ app.post('/api/think', async (req: Request, res: Response) => {
           keySlot: candidate.keySlot,
           latencyMs,
           usage,
+          ...(webSearch
+            ? {
+                sources: extractWebSearchSources(
+                  result.candidates?.[0]?.groundingMetadata?.groundingChunks,
+                ),
+              }
+            : {}),
         };
       } finally {
         clearTimeout(timer);
@@ -1291,18 +1367,22 @@ app.post('/api/think', async (req: Request, res: Response) => {
 
     const collectedFailures: string[] = [];
     for (const candidate of clients) {
-      const modelPool = normalizeModels(body.models, candidate.dedicatedKey88);
+      const modelPool = webSearch
+        ? ['gemini-3.1-flash-lite']
+        : normalizeModels(body.models, candidate.dedicatedKey88);
       try {
         const transferOutcome = await executeWithFastTransfer(
           modelPool,
           (modelName, _attemptIdx, timeoutMs) =>
             callModelWithClient(candidate, modelName, timeoutMs),
           {
-            enabled: fastFallback,
+            enabled: fastFallback && !webSearch,
             transferTimeoutMs: FAST_TRANSFER_TIMEOUT_MS,
             hardCeilingMs: FAST_TRANSFER_HARD_CEILING_MS,
             maxCycles: 2,
-            sequentialTimeoutMs: SEQUENTIAL_TIMEOUT_MS,
+            sequentialTimeoutMs: webSearch
+              ? Math.max(SEQUENTIAL_TIMEOUT_MS, 25_000)
+              : SEQUENTIAL_TIMEOUT_MS,
           },
         );
         res.json({
@@ -1312,6 +1392,7 @@ app.post('/api/think', async (req: Request, res: Response) => {
           identityAnchor: LOCKED_IDENTITY_ANCHOR,
           styleFilter: LOCKED_STYLE_FILTER,
           contextInjection: contextInjectionMeta,
+          ...(webSearch ? {sources: transferOutcome.result.sources ?? []} : {}),
         });
         return;
       } catch (transferErr) {

@@ -145,6 +145,21 @@ import {DEFAULT_VOICE_STYLE} from '../../utils/noct-logic';
           [style.font-size.px]="fontSizePx()"
         >{{ msg().text }}</div>
 
+        @if (msg().sources?.length) {
+          <div class="mt-3 border-t border-[#1a2c22] pt-2 text-[11px]">
+            <div class="mb-1 font-semibold text-[#00e5ff]">Fontes da busca</div>
+            @for (source of msg().sources; track source.url) {
+              <a
+                [href]="source.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                referrerpolicy="no-referrer"
+                class="block break-all text-[#88b398] underline hover:text-[#00e5ff]"
+              >{{ source.title }}</a>
+            }
+          </div>
+        }
+
         <!-- Model Metadata -->
         @if (msg().model) {
           <div class="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-[#88b398]">
@@ -184,7 +199,7 @@ export class MessageItem {
   protected readonly isFaixa = computed(() => this.msg().role === 'faixa');
 
   protected readonly senderLabel = computed(() => {
-    if (this.isLuna()) return 'NOCT 00_48';
+    if (this.isLuna()) return this.msg().model?.startsWith('Luma') ? 'LUMA' : 'NOCT 00_48';
     if (this.isFaixa()) return (this.personaName() || 'Faixa').toUpperCase();
     return 'SISTEMA';
   });
