@@ -46,6 +46,7 @@ export interface MemoryEntry {
   fallback?: boolean;
   imageUrl?: string;
   cot?: CotSteps;
+  sources?: WebSearchSource[];
 }
 
 export interface ChatMessage extends MemoryEntry {
@@ -148,6 +149,12 @@ export interface ThinkResponse {
     latencyMs: number;
     integritySha256: string;
   };
+  sources?: WebSearchSource[];
+}
+
+export interface WebSearchSource {
+  title: string;
+  url: string;
 }
 
 export interface ImageResponse {

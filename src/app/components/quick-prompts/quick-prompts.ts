@@ -34,6 +34,7 @@ export class QuickPrompts {
   readonly selectPrompt = output<{command: string; autoSend: boolean}>();
 
   protected readonly prompts: QuickPromptOption[] = [
+    {label: 'Surpresa da Luma', command: '!luma', icon: 'auto_awesome', autoSend: true},
     {label: 'Key 8.8', command: '!key88 ', icon: 'vpn_key', autoSend: false},
     {label: 'Estratégia', command: '!estrategia ', icon: 'route', autoSend: false},
     {label: 'Win vs Red', command: '!winvsred ', icon: 'local_fire_department', autoSend: false},

@@ -189,6 +189,7 @@ export class NoctApi {
     personaName: string;
     attachments: AttachmentItem[];
     aiControl?: AiControlConfig;
+    webSearch?: boolean;
   }): Promise<ThinkResponse> {
     const modelList = params.models
       .split(',')
@@ -223,6 +224,7 @@ export class NoctApi {
             text: a.text,
           })),
           ...(params.aiControl ? {aiControl: params.aiControl} : {}),
+          ...(params.webSearch ? {webSearch: true} : {}),
         }),
       });
 

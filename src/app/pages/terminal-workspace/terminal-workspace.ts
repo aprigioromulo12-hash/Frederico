@@ -159,6 +159,7 @@ export class TerminalWorkspace implements OnInit {
         ...(msg.fallback !== undefined ? {fallback: msg.fallback} : {}),
         ...(msg.imageUrl ? {imageUrl: msg.imageUrl} : {}),
         ...(msg.cot ? {cot: msg.cot} : {}),
+        ...(msg.sources?.length ? {sources: msg.sources} : {}),
       };
       this.memory.update((prev) => this.storage.saveMemory([...prev, entry]));
     }
@@ -393,6 +394,52 @@ export class TerminalWorkspace implements OnInit {
     );
 
     const parsed = parseCommand(text, this.config(), attachments.length > 0);
+
+    if (parsed.kind === 'search') {
+      this.isThinking.set(true);
+      this.scrollToBottom();
+      try {
+        const cfg = this.config();
+        const res = await this.api.sendThink({
+          prompt: parsed.query,
+          memory: [],
+          mode: 'normal',
+          models: cfg.models,
+          fastFallback: cfg.fastFallback,
+          specialKey88: cfg.specialKey88Mode,
+          profile: cfg.profile,
+          personaName: cfg.personaName,
+          attachments: [],
+          aiControl: cfg.aiControl,
+          webSearch: true,
+        });
+        if (!res.sources?.length) {
+          throw new Error('A busca não retornou fontes verificáveis. Tente novamente.');
+        }
+        this.appendMessage(
+          {
+            id: `luma_${Date.now()}`,
+            role: 'luna',
+            text: res.answer,
+            model: `Luma · busca na web · ${res.model}`,
+            sources: res.sources,
+            data: this.nowTime(),
+          },
+          true,
+        );
+      } catch (err) {
+        this.appendMessage({
+          id: `search_err_${Date.now()}`,
+          role: 'sistema',
+          text: `Não consegui concluir a busca na web: ${err instanceof Error ? err.message : 'erro desconhecido'}`,
+          data: this.nowTime(),
+          isError: true,
+        });
+      } finally {
+        this.isThinking.set(false);
+      }
+      return;
+    }
 
     if (parsed.kind === 'local') {
       if (parsed.command === 'ajuda') {
