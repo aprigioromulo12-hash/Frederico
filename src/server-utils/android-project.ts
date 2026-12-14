@@ -203,6 +203,10 @@ class MainActivity : AppCompatActivity() {
       data: Buffer.from(rootBuildGradle, 'utf-8'),
     },
     {
+      path: `${root}/gradle.properties`,
+      data: Buffer.from('android.useAndroidX=true\n', 'utf-8'),
+    },
+    {
       path: `${root}/app/build.gradle.kts`,
       data: Buffer.from(appBuildGradle, 'utf-8'),
     },

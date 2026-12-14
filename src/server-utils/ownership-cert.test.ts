@@ -51,6 +51,9 @@ test('buildAndroidNativeProjectEntries produces complete Android Studio Kotlin A
 
   const paths = entries.map((e) => e.path);
   assert.ok(paths.includes('noct-v12-android-app/app/build.gradle.kts'));
+  const gradleProperties = entries.find((e) => e.path === 'noct-v12-android-app/gradle.properties');
+  assert.ok(gradleProperties);
+  assert.equal(Buffer.from(gradleProperties.data).toString('utf-8'), 'android.useAndroidX=true\n');
   assert.ok(paths.includes('noct-v12-android-app/app/src/main/AndroidManifest.xml'));
   assert.ok(
     paths.includes(
