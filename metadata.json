@@ -1,0 +1,6 @@
+{
+  "name": "NOCT V12 - 00_48",
+  "description": "Terminal operacional NOCT V12 (00_48 Cérebro Real) com memória viva persistente, raciocínio em etapas, análise Win vs Red, visão multimodal, voz cibernética e Gemini Live.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#0f2419" />
+      <stop offset="70%" stop-color="#070a0e" />
+      <stop offset="100%" stop-color="#040608" />
+    </radialGradient>
+    <linearGradient id="neonGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00ff66" />
+      <stop offset="100%" stop-color="#00e5ff" />
+    </linearGradient>
+    <linearGradient id="neonMagenta" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ff007f" />
+      <stop offset="100%" stop-color="#ffaa00" />
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed dark cyberpunk base -->
+  <rect width="512" height="512" rx="96" fill="url(#bgGlow)" />
+
+  <!-- Subtle CRT grid frame -->
+  <rect
+    x="34"
+    y="34"
+    width="444"
+    height="444"
+    rx="68"
+    fill="none"
+    stroke="#00ff66"
+    stroke-opacity="0.35"
+    stroke-width="6"
+  />
+  <rect
+    x="52"
+    y="52"
+    width="408"
+    height="408"
+    rx="54"
+    fill="#0a1117"
+    stroke="#1a2c22"
+    stroke-width="4"
+  />
+
+  <!-- Top terminal header dots -->
+  <circle cx="96" cy="96" r="10" fill="#ff007f" />
+  <circle cx="128" cy="96" r="10" fill="#ffaa00" />
+  <circle cx="160" cy="96" r="10" fill="#00ff66" />
+  <text
+    x="416"
+    y="104"
+    text-anchor="end"
+    font-family="'Courier New', monospace"
+    font-size="24"
+    font-weight="700"
+    fill="#00e5ff"
+    letter-spacing="2"
+  >
+    00_48
+  </text>
+  <line x1="72" y1="126" x2="440" y2="126" stroke="#1a2c22" stroke-width="3" />
+
+  <!-- Prompt chevron >_ -->
+  <path
+    d="M116 196 L196 254 L116 312"
+    fill="none"
+    stroke="url(#neonGreen)"
+    stroke-width="26"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <rect x="220" y="294" width="118" height="24" rx="6" fill="#00ff66" />
+
+  <!-- Magenta status bar accent -->
+  <rect x="112" y="352" width="288" height="10" rx="5" fill="url(#neonMagenta)" />
+
+  <!-- NOCT V12 label -->
+  <text
+    x="256"
+    y="418"
+    text-anchor="middle"
+    font-family="'Courier New', monospace"
+    font-size="44"
+    font-weight="700"
+    fill="#e0f8e9"
+    letter-spacing="4"
+  >
+    NOCT V12
+  </text>
+</svg>
