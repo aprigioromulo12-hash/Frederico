@@ -180,6 +180,8 @@ class MainActivity : AppCompatActivity() {
     '     ou instale via PWA WebAPK abrindo o link do app em uma aba direta no Chrome Android',
     '     -> menu (⋮) -> "Instalar aplicativo" (gera um WebAPK Android real na gaveta de apps).',
     '',
+    '   - Para chat e busca Luma, configure no campo "Servidor NOCT" a URL HTTPS do servidor com uma chave Gemini ativa.',
+    '',
     '2) GERAR O ARQUIVO .APK NATIVO (ANDROID STUDIO):',
     '   - Extraia este .zip e abra a pasta "noct-v12-android-app" no Android Studio.',
     '   - Clique em Build -> Build Bundle(s) / APK(s) -> Build APK(s).',

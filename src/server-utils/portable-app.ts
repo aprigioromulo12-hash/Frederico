@@ -5,7 +5,11 @@ export function buildPortableHtmlApp(
   certificate?: NoctOwnershipCertificate,
 ): string {
   const cleanOrigin = serverOrigin.replace(/\/+$/, '');
-  const escapedOrigin = JSON.stringify(cleanOrigin);
+  const isLoopbackOrigin =
+    /^https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?$/i.test(
+      cleanOrigin,
+    );
+  const escapedOrigin = JSON.stringify(isLoopbackOrigin ? '' : cleanOrigin);
   const embeddedCert = JSON.stringify(certificate ?? null);
 
   return `<!DOCTYPE html>
@@ -124,6 +128,7 @@ export function buildPortableHtmlApp(
       </div>
       <div class="bar">
         <button id="bTabChat" class="on-green">💬 Chat</button>
+        <button id="bLuma">✨ Surpresa da Luma</button>
         <button id="bTabTerm">💻 Terminal</button>
         <button id="bTabCert">🛡️ Certificado</button>
         <button id="bDirect">⚡ Direto</button>
@@ -287,7 +292,7 @@ export function buildPortableHtmlApp(
       addTermLine('term-cmd', 'faixa@noct-v12:~/00_48$ ' + cmd);
       const low = cmd.toLowerCase();
       if (low === 'help' || low === '!ajuda') {
-        addTermLine('term-sys', 'Comandos: help | status | cert | mem stats | mem clear | backup | clear | !<prompt IA>');
+        addTermLine('term-sys', 'Comandos: help | status | cert | mem stats | mem clear | backup | clear | !luma | !buscar <tema> | !<prompt IA>');
         return;
       }
       if (low === 'clear') { termLines = []; renderMain(); return; }
@@ -321,7 +326,14 @@ export function buildPortableHtmlApp(
     async function queryAi(raw, fromTerminal) {
       let mode = cfg.win ? 'winvsred' : cfg.key88 ? 'key88' : 'normal';
       let clean = raw;
-      if (raw.startsWith('!winvsred ')) { mode = 'winvsred'; clean = raw.slice(10); }
+      const lower = raw.toLowerCase();
+      const isLumaSearch = lower === '!luma' || lower === '!surpresa';
+      const isSearchCommand = lower === '!buscar' || lower.startsWith('!buscar ');
+      const webSearch = isLumaSearch || isSearchCommand;
+      const surpriseQuery = 'Pesquise na web um fato-surpresa atual, curioso e verificável. Resuma em português e cite as fontes.';
+      if (isLumaSearch) { mode = 'normal'; clean = surpriseQuery; }
+      else if (isSearchCommand) { mode = 'normal'; clean = raw.slice('!buscar'.length).trim() || surpriseQuery; }
+      else if (raw.startsWith('!winvsred ')) { mode = 'winvsred'; clean = raw.slice(10); }
       else if (raw.startsWith('!key88 ')) { mode = 'key88'; clean = raw.slice(7); }
       else if (raw.startsWith('!')) { clean = raw.slice(1); }
 
@@ -338,16 +350,25 @@ export function buildPortableHtmlApp(
           headers: {'Content-Type':'application/json'},
           body: JSON.stringify({
             prompt: clean,
-            memory: mem.slice(-30),
+            memory: webSearch ? [] : mem.slice(-30),
             mode,
             fastFallback: cfg.fast3s,
-            specialKey88: cfg.key88 || mode === 'key88'
+            specialKey88: cfg.key88 || mode === 'key88',
+            ...(webSearch ? {webSearch: true} : {})
           })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
-        addChatMsg('luna', data.answer || '(sem resposta)', true);
-        if (fromTerminal) addTermLine('term-sys', '[NOCT · ' + (data.model || 'gemini') + '] ' + (data.answer || ''));
+        const answer = data.answer || '(sem resposta)';
+        const sources = webSearch && Array.isArray(data.sources)
+          ? data.sources.filter(s => s && typeof s.title === 'string' && typeof s.url === 'string' && s.url.startsWith('https://'))
+          : [];
+        if (webSearch && sources.length === 0) throw new Error('A busca não retornou fontes verificáveis. Tente novamente.');
+        const fullAnswer = webSearch
+          ? answer + '\n\nFontes consultadas:\n' + sources.map(s => '• ' + s.title + ': ' + s.url).join('\n')
+          : answer;
+        addChatMsg('luna', fullAnswer, true);
+        if (fromTerminal) addTermLine('term-sys', '[LUMA · ' + (data.model || 'gemini') + '] ' + fullAnswer);
       } catch (e) {
         const errTxt = 'Offline ou servidor indisponível: ' + (e.message || e);
         if (fromTerminal) addTermLine('term-err', errTxt);
@@ -363,9 +384,14 @@ export function buildPortableHtmlApp(
         await runTerminalCommand(raw);
         return;
       }
+      if (raw === '!luma' || raw === '!surpresa') {
+        addChatMsg('faixa', raw, true);
+        await queryAi(raw, false);
+        return;
+      }
       addChatMsg('faixa', raw, true);
       if (raw === '!ajuda') {
-        addChatMsg('sistema', 'Comandos: !ajuda | !backup | !limpar | !oi <msg> | !winvsred <tema> | !key88 <pedido>', false);
+        addChatMsg('sistema', 'Comandos: !ajuda | !backup | !limpar | !oi <msg> | !luma | !buscar <tema> | !winvsred <tema> | !key88 <pedido>', false);
         return;
       }
       if (raw === '!backup') { exportJson('noct_v12_backup.json', {version: 'NOCT-V12-MOBILE', memory: mem}); return; }
@@ -378,6 +404,7 @@ export function buildPortableHtmlApp(
     }
 
     document.getElementById('bTabChat').onclick = () => { activeTab = 'chat'; renderMain(); };
+    document.getElementById('bLuma').onclick = () => sendText('!luma');
     document.getElementById('bTabTerm').onclick = () => { activeTab = 'terminal'; renderMain(); };
     document.getElementById('bTabCert').onclick = () => { activeTab = 'cert'; renderMain(); };
     document.getElementById('bDirect').onclick = () => { cfg.direct = !cfg.direct; saveState(); };
