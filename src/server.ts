@@ -42,6 +42,7 @@ import type {
   KeyRoutingPolicy,
   MemoryEntry,
   MeshConnectedPeer,
+  MeshConversationEntry,
   MeshCrossEventType,
   MeshNodeConfig,
   MeshNodeKind,
@@ -57,13 +58,23 @@ import {
 } from './app/utils/noct-logic';
 import {
   appendCrossBufferMessage,
+  appendMeshConversationMessage,
   buildZeroDepsMeshPeerScript,
   clearCrossBuffer,
+  clearMeshConversationHistory,
+  clearMeshCycleStopFlag,
+  DEFAULT_MAX_MESH_EXCHANGES,
   getCrossBuffer,
   getKeyMaintenanceState,
+  getMeshConversationHistory,
+  getMeshLoopState,
   getMeshRuntimeState,
+  isMeshCycleStopRequested,
   isSlotDisabled,
+  requestMeshCycleStop,
+  resetMeshCycleCounter,
   updateKeyMaintenanceState,
+  updateMeshLoopState,
   updateMeshNodes,
   updateMeshProgressLedger,
 } from './server-utils/mesh-coordinator';
@@ -529,6 +540,8 @@ meshWss.on('connection', (clientWs: WebSocket, req: Request) => {
       nodes: meshState.nodes,
       ledger: meshState.ledger,
       crossBuffer: meshState.crossBuffer,
+      conversationHistory: meshState.conversationHistory,
+      loopState: meshState.loopState,
       connectedPeers: getConnectedMeshPeersList(),
     }),
   );
@@ -2737,9 +2750,18 @@ async function querySingleMeshNode(params: {
   node: MeshNodeConfig;
   objective: string;
   incomingTurns: MeshTranscriptTurn[];
+  conversationHistory?: MeshConversationEntry[];
   ledgerSummary: string;
+  allowStandbyFallback?: boolean;
 }): Promise<MeshTranscriptTurn> {
-  const {node, objective, incomingTurns, ledgerSummary} = params;
+  const {
+    node,
+    objective,
+    incomingTurns,
+    conversationHistory = [],
+    ledgerSummary,
+    allowStandbyFallback = true,
+  } = params;
   const nowLabel = new Date().toLocaleTimeString('pt-BR', {
     hour: '2-digit',
     minute: '2-digit',
@@ -2747,16 +2769,25 @@ async function querySingleMeshNode(params: {
   });
   const t0 = Date.now();
 
+  const historyLines = conversationHistory
+    .slice(-16)
+    .map(
+      (h) =>
+        `[Troca #${h.exchangeNumber} | ${h.senderLabel} → ${h.targetLabel}]: ${h.message}`,
+    );
+  const turnLines = incomingTurns.map((t) => `[${t.nodeLabel}]: ${t.message}`);
+  const mergedContext = [...historyLines, ...turnLines];
   const peerContext =
-    incomingTurns.length > 0
-      ? incomingTurns.map((t) => `[${t.nodeLabel}]: ${t.message}`).join('\n')
-      : '(primeiro nó da rodada)';
+    mergedContext.length > 0
+      ? mergedContext.join('\n')
+      : '(início do ciclo — você é o primeiro nó a responder)';
 
   const systemPrompt = `Você é ${node.label} (${node.role}) no projeto NOCT V12 (00_48) do Faixa.
-Objetivo é alinhar com os outros 2 nós e manter o progresso em pé com objetividade técnica (máx 4 linhas).
-Estado atual do progresso: ${ledgerSummary}`;
+Âncora fixa: ${LOCKED_IDENTITY_ANCHOR}. Estilo obrigatório: ${LOCKED_STYLE_FILTER}.
+Objetivo: responder ao nó anterior, manter coerência com todo o histórico da conversa das 3 IAs e avançar o progresso (máx 4 linhas diretas, zero enrolação).
+Estado do progresso: ${ledgerSummary}`;
 
-  const userPrompt = `Objetivo da rodada: ${objective}\nMensagens dos outros nós:\n${peerContext}\nDê sua posição objetiva, riscos/ajustes e o próximo passo concreto.`;
+  const userPrompt = `Objetivo ativo: ${objective}\nHistórico recente da conversa entre Coordenador e as 3 IAs:\n${peerContext}\nSua resposta objetiva e próximo passo concreto:`;
 
   // Try remote HTTP / Ollama endpoint if configured
   if (node.enabled && node.endpointUrl) {
@@ -2783,6 +2814,7 @@ Estado atual do progresso: ${ledgerSummary}`;
             senderNode: 'noct-v12-hub',
             objective,
             incomingMessages: incomingTurns,
+            conversationHistory: conversationHistory.slice(-16),
             progressLedger: getMeshRuntimeState().ledger,
           };
 
@@ -2807,7 +2839,7 @@ Estado atual do progresso: ${ledgerSummary}`;
             status: 'ok',
             latencyMs: Date.now() - t0,
             model: data.model || node.model,
-            message: text,
+            message: enforceNoAiFluffStyle(text),
             timestamp: nowLabel,
           };
         }
@@ -2819,15 +2851,15 @@ Estado atual do progresso: ${ledgerSummary}`;
     }
   }
 
-  // Fallback / Cloud Arbitrage via Gemini for Remote Server (or Local fallback synthesis when enabled)
-  if (node.kind === 'remote' || node.kind === 'local') {
+  // Fallback / Cloud Arbitrage via Gemini for Remote Server (or Standby bridge when allowed)
+  if (node.kind === 'remote' || (allowStandbyFallback && (node.kind === 'local' || node.kind === 'ip'))) {
     try {
       const {ai} = resolveGeminiClient(false);
       const meshModel =
         node.kind === 'remote' ? 'gemini-4-hydrogen' : 'gemini-3.1-flash-lite';
       const meshConfig: Record<string, unknown> = {
         systemInstruction: systemPrompt,
-        maxOutputTokens: 450,
+        maxOutputTokens: 320,
       };
       if (!meshModel.startsWith('gemini-4-')) {
         meshConfig['temperature'] = 0.4;
@@ -2848,8 +2880,8 @@ Estado atual do progresso: ${ledgerSummary}`;
           model:
             node.kind === 'remote' && !node.endpointUrl
               ? 'gemini-4-hydrogen (neste server)'
-              : 'gemini-flash-lite (ponte standby)',
-          message: text,
+              : `${meshModel} (ponte standby)`,
+          message: enforceNoAiFluffStyle(text),
           timestamp: nowLabel,
         };
       }
@@ -3180,6 +3212,463 @@ app.post('/api/mesh/align', async (req: Request, res: Response) => {
       error: err instanceof Error ? err.message : 'Falha na rodada de alinhamento das 3 IAs.',
     });
   }
+});
+
+// Routed 3-AI Conversation Cycle: Coordenador -> IA 1 -> IA 2 -> IA 3 -> Coordenador (Auto-Stop <= 10 exchanges)
+app.post('/api/mesh/cycle', async (req: Request, res: Response) => {
+  try {
+    if (getMeshLoopState().status === 'running') {
+      res.status(409).json({
+        ok: false,
+        error: 'Já existe um ciclo da Malha 3-IAs em execução no servidor.',
+      });
+      return;
+    }
+
+    const body = (req.body ?? {}) as {
+      objective?: string;
+      maxExchanges?: number;
+      requireOnlineCheck?: boolean;
+      resetFirst?: boolean;
+      resume?: boolean;
+    };
+
+    const maxExchanges = Math.min(
+      DEFAULT_MAX_MESH_EXCHANGES,
+      Math.max(1, Math.round(Number(body.maxExchanges) || DEFAULT_MAX_MESH_EXCHANGES)),
+    );
+    const requireOnlineCheck = body.requireOnlineCheck !== false;
+
+    clearMeshCycleStopFlag();
+    if (!body.resume || body.resetFirst !== false) {
+      resetMeshCycleCounter(maxExchanges);
+    }
+
+    let loopState = getMeshLoopState();
+    if (loopState.exchangeCount >= maxExchanges) {
+      loopState = updateMeshLoopState({
+        status: 'stopped_max_limit',
+        maxExchanges,
+        requireOnlineCheck,
+        stopReason: `Parada automática ativa: contador já atingiu ${maxExchanges}/${maxExchanges} trocas.`,
+      });
+      broadcastMeshWs({
+        type: 'mesh:cycle_progress',
+        loopState,
+        conversationHistory: getMeshConversationHistory(),
+        crossBuffer: getCrossBuffer(),
+      });
+      res.json({
+        ok: true,
+        roundId: `cycle_${Date.now()}`,
+        stoppedByRule: true,
+        loopState,
+        conversationHistory: getMeshConversationHistory(),
+        nodes: getMeshRuntimeState().nodes,
+        ledger: getMeshRuntimeState().ledger,
+        crossBuffer: getCrossBuffer(),
+        summary: loopState.stopReason || 'Limite de 10 trocas já atingido.',
+      });
+      return;
+    }
+
+    const initialState = getMeshRuntimeState();
+    const objective =
+      String(body.objective || initialState.ledger.activeObjective).trim() ||
+      'Alinhar IA 1, IA 2 e IA 3 com Coordenador mantendo o progresso em pé';
+
+    loopState = updateMeshLoopState({
+      status: 'running',
+      maxExchanges,
+      requireOnlineCheck,
+      currentSpeaker: 'Validando conexão das 3 IAs...',
+      stopReason: 'Validando ping das 3 IAs antes do roteamento.',
+    });
+    broadcastMeshWs({
+      type: 'mesh:cycle_progress',
+      loopState,
+      conversationHistory: getMeshConversationHistory(),
+      crossBuffer: getCrossBuffer(),
+    });
+
+    // Tool 4: Connection Validation before routing messages
+    const probedNodes = updateMeshNodes(
+      await Promise.all(initialState.nodes.map((n) => pingSingleMeshNode(n))),
+    );
+    broadcastMeshWs({
+      type: 'mesh:nodes_update',
+      nodes: probedNodes,
+    });
+
+    const onlineNodes = probedNodes.filter((n) => n.status === 'online');
+    const offlineNodes = probedNodes.filter((n) => n.status !== 'online');
+
+    const validationLog = appendCrossBufferMessage({
+      nodeId: 'hub-coordinator',
+      nodeLabel: 'Coordenador NOCT',
+      kind: 'hub',
+      eventType: 'task:align',
+      objective,
+      message: `Validação de conexão: ${onlineNodes.length}/3 IAs online (${probedNodes.map((n) => `${n.id}:${n.status}`).join(', ')}). Limite auto-stop: ${maxExchanges} trocas.`,
+    });
+    broadcastMeshWs({
+      type: 'mesh:buffer_append',
+      added: validationLog.added,
+      entry: validationLog.entry,
+      crossBuffer: validationLog.buffer,
+    });
+
+    if (requireOnlineCheck && onlineNodes.length === 0) {
+      loopState = updateMeshLoopState({
+        status: 'error',
+        currentSpeaker: undefined,
+        stopReason: 'Validação bloqueou envio: nenhuma das 3 IAs está online.',
+      });
+      broadcastMeshWs({
+        type: 'mesh:cycle_progress',
+        loopState,
+        conversationHistory: getMeshConversationHistory(),
+        crossBuffer: getCrossBuffer(),
+      });
+      res.json({
+        ok: true,
+        roundId: `cycle_${Date.now()}`,
+        stoppedByRule: false,
+        loopState,
+        conversationHistory: getMeshConversationHistory(),
+        nodes: probedNodes,
+        ledger: initialState.ledger,
+        crossBuffer: getCrossBuffer(),
+        summary: 'Nenhuma das 3 IAs respondeu online na validação prévia.',
+      });
+      return;
+    }
+
+    const activeNodes = requireOnlineCheck ? onlineNodes : probedNodes;
+    const roundId = `cycle_${Date.now()}`;
+    const ledgerSummary = `${initialState.ledger.activeObjective} | Próximo: ${initialState.ledger.nextStep}`;
+    const cycleTranscripts: MeshTranscriptTurn[] = [];
+    let exchangeCount = loopState.exchangeCount;
+    let roundCount = loopState.roundCount;
+    let stoppedByRule = false;
+
+    while (exchangeCount < maxExchanges && !isMeshCycleStopRequested()) {
+      roundCount += 1;
+      let prevSenderId = 'hub-coordinator';
+      let prevSenderLabel = 'Coordenador';
+
+      // Step 1..N: Coordenador -> IA 1 -> IA 2 -> IA 3
+      for (const node of activeNodes) {
+        if (exchangeCount >= maxExchanges || isMeshCycleStopRequested()) break;
+
+        exchangeCount += 1;
+        loopState = updateMeshLoopState({
+          exchangeCount,
+          roundCount,
+          status: 'running',
+          currentSpeaker: `${prevSenderLabel} → ${node.label} (${exchangeCount}/${maxExchanges})`,
+          stopReason: `Roteando troca ${exchangeCount}/${maxExchanges} (Rodada ${roundCount}).`,
+        });
+        broadcastMeshWs({
+          type: 'mesh:cycle_progress',
+          loopState,
+          conversationHistory: getMeshConversationHistory(),
+          crossBuffer: getCrossBuffer(),
+        });
+
+        const turn = await querySingleMeshNode({
+          node,
+          objective,
+          incomingTurns: cycleTranscripts.slice(-6),
+          conversationHistory: getMeshConversationHistory(),
+          ledgerSummary,
+          allowStandbyFallback: !requireOnlineCheck || node.kind === 'remote',
+        });
+
+        const cleanMsg = enforceNoAiFluffStyle(turn.message);
+        const cleanTurn: MeshTranscriptTurn = {...turn, message: cleanMsg};
+        cycleTranscripts.push(cleanTurn);
+
+        const nextHistory = appendMeshConversationMessage({
+          exchangeNumber: exchangeCount,
+          roundNumber: roundCount,
+          senderId: prevSenderId,
+          senderLabel: prevSenderLabel,
+          targetId: node.id,
+          targetLabel: node.label,
+          kind: node.kind,
+          status: cleanTurn.status,
+          model: cleanTurn.model,
+          latencyMs: cleanTurn.latencyMs,
+          message: cleanMsg,
+        });
+
+        const cb = appendCrossBufferMessage({
+          nodeId: node.id,
+          nodeLabel: `${prevSenderLabel} → ${node.label}`,
+          kind: node.kind,
+          eventType: 'peer:message',
+          objective,
+          message: `[Troca ${exchangeCount}/${maxExchanges}] ${cleanMsg}`,
+        });
+
+        broadcastMeshWs({
+          type: 'mesh:buffer_append',
+          added: cb.added,
+          entry: cb.entry,
+          crossBuffer: cb.buffer,
+        });
+
+        loopState = updateMeshLoopState({
+          exchangeCount,
+          roundCount,
+          status: exchangeCount >= maxExchanges ? 'stopped_max_limit' : 'running',
+          currentSpeaker: node.label,
+        });
+        broadcastMeshWs({
+          type: 'mesh:cycle_progress',
+          loopState,
+          conversationHistory: nextHistory,
+          crossBuffer: cb.buffer,
+        });
+
+        prevSenderId = node.id;
+        prevSenderLabel = node.label;
+
+        if (exchangeCount >= maxExchanges) {
+          stoppedByRule = true;
+          break;
+        }
+      }
+
+      if (exchangeCount >= maxExchanges || isMeshCycleStopRequested()) {
+        if (exchangeCount >= maxExchanges) stoppedByRule = true;
+        break;
+      }
+
+      // Final hop of the round: Last active AI -> Coordenador
+      exchangeCount += 1;
+      const tCoord = Date.now();
+      let coordAnswer = `Rodada ${roundCount} consolidada entre ${activeNodes.map((n) => n.label).join(', ')}.`;
+      try {
+        const {ai} = resolveGeminiClient(false);
+        const recentHistText = getMeshConversationHistory()
+          .slice(-8)
+          .map((h) => `#${h.exchangeNumber} ${h.senderLabel}→${h.targetLabel}: ${h.message}`)
+          .join('\n');
+        const coordResp = await ai.models.generateContent({
+          model: 'gemini-3.1-flash-lite',
+          contents: `Objetivo: ${objective}\nTrocas da rodada ${roundCount}:\n${recentHistText}\nFeche a rodada como Coordenador em até 3 linhas: decisão + próximo ajuste para as IAs.`,
+          config: {
+            systemInstruction: `Você é o Coordenador NOCT 00_48. Âncora: ${LOCKED_IDENTITY_ANCHOR}. Estilo: ${LOCKED_STYLE_FILTER}.`,
+            maxOutputTokens: 200,
+            temperature: 0.35,
+          },
+        });
+        const text = (coordResp.text || '').trim();
+        if (text) coordAnswer = enforceNoAiFluffStyle(text);
+      } catch {
+        // Deterministic fallback retained
+      }
+
+      const coordHistory = appendMeshConversationMessage({
+        exchangeNumber: exchangeCount,
+        roundNumber: roundCount,
+        senderId: prevSenderId,
+        senderLabel: prevSenderLabel,
+        targetId: 'hub-coordinator',
+        targetLabel: 'Coordenador NOCT',
+        kind: 'hub',
+        status: 'ok',
+        model: 'coordenador-noct',
+        latencyMs: Date.now() - tCoord,
+        message: coordAnswer,
+      });
+
+      const cbCoord = appendCrossBufferMessage({
+        nodeId: 'hub-coordinator',
+        nodeLabel: `${prevSenderLabel} → Coordenador`,
+        kind: 'hub',
+        eventType: 'checkpoint:sync',
+        objective,
+        message: `[Troca ${exchangeCount}/${maxExchanges}] ${coordAnswer}`,
+      });
+
+      broadcastMeshWs({
+        type: 'mesh:buffer_append',
+        added: cbCoord.added,
+        entry: cbCoord.entry,
+        crossBuffer: cbCoord.buffer,
+      });
+
+      if (exchangeCount >= maxExchanges) {
+        stoppedByRule = true;
+      }
+
+      loopState = updateMeshLoopState({
+        exchangeCount,
+        roundCount,
+        status: stoppedByRule ? 'stopped_max_limit' : 'running',
+        currentSpeaker: 'Coordenador NOCT',
+      });
+      broadcastMeshWs({
+        type: 'mesh:cycle_progress',
+        loopState,
+        conversationHistory: coordHistory,
+        crossBuffer: cbCoord.buffer,
+      });
+    }
+
+    if (isMeshCycleStopRequested()) {
+      loopState = updateMeshLoopState({
+        exchangeCount,
+        roundCount,
+        status: 'stopped_manual',
+        currentSpeaker: undefined,
+        stopReason: `Ciclo interrompido manualmente após ${exchangeCount}/${maxExchanges} trocas.`,
+      });
+    } else if (stoppedByRule || exchangeCount >= maxExchanges) {
+      stoppedByRule = true;
+      loopState = updateMeshLoopState({
+        exchangeCount,
+        roundCount,
+        status: 'stopped_max_limit',
+        currentSpeaker: undefined,
+        stopReason: `Regra de parada automática ativada ao atingir ${exchangeCount}/${maxExchanges} trocas (anti-loop).`,
+      });
+    } else {
+      loopState = updateMeshLoopState({
+        exchangeCount,
+        roundCount,
+        status: 'completed',
+        currentSpeaker: undefined,
+        stopReason: `Ciclo concluído em ${exchangeCount}/${maxExchanges} trocas.`,
+      });
+    }
+
+    const updatedLedger = updateMeshProgressLedger(
+      {
+        status: offlineNodes.length === 0 ? 'aligned' : 'degraded-aligned',
+        activeObjective: objective,
+        decisions: [
+          ...initialState.ledger.decisions,
+          `Ciclo ${roundCount} rodadas / ${exchangeCount}/${maxExchanges} trocas (${stoppedByRule ? 'AUTO-STOP 10' : loopState.status}).`,
+        ],
+        nextStep:
+          getMeshConversationHistory().slice(-1)[0]?.message.slice(0, 140) ||
+          initialState.ledger.nextStep,
+      },
+      cycleTranscripts.slice(-6),
+    );
+
+    broadcastMeshWs({
+      type: 'mesh:ledger_update',
+      ledger: updatedLedger,
+    });
+    broadcastMeshWs({
+      type: 'mesh:cycle_progress',
+      loopState,
+      conversationHistory: getMeshConversationHistory(),
+      crossBuffer: getCrossBuffer(),
+    });
+
+    res.json({
+      ok: true,
+      roundId,
+      stoppedByRule,
+      loopState,
+      conversationHistory: getMeshConversationHistory(),
+      nodes: probedNodes,
+      ledger: updatedLedger,
+      crossBuffer: getCrossBuffer(),
+      summary:
+        loopState.stopReason ||
+        `Ciclo encerrado em ${exchangeCount}/${maxExchanges} trocas.`,
+    });
+  } catch (err) {
+    updateMeshLoopState({
+      status: 'error',
+      currentSpeaker: undefined,
+      stopReason:
+        err instanceof Error ? err.message : 'Erro no ciclo roteado 3-IAs.',
+    });
+    res.status(500).json({
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Falha ao executar ciclo roteado das 3 IAs.',
+    });
+  }
+});
+
+app.post('/api/mesh/cycle/stop', (_req: Request, res: Response) => {
+  const loopState = requestMeshCycleStop();
+  broadcastMeshWs({
+    type: 'mesh:cycle_progress',
+    loopState,
+    conversationHistory: getMeshConversationHistory(),
+    crossBuffer: getCrossBuffer(),
+  });
+  res.json({ok: true, loopState});
+});
+
+app.post('/api/mesh/cycle/reset', (req: Request, res: Response) => {
+  const maxExchanges = Math.min(
+    DEFAULT_MAX_MESH_EXCHANGES,
+    Math.max(1, Math.round(Number(req.body?.maxExchanges) || DEFAULT_MAX_MESH_EXCHANGES)),
+  );
+  const loopState = resetMeshCycleCounter(maxExchanges);
+  broadcastMeshWs({
+    type: 'mesh:cycle_progress',
+    loopState,
+    conversationHistory: getMeshConversationHistory(),
+    crossBuffer: getCrossBuffer(),
+  });
+  res.json({ok: true, loopState});
+});
+
+app.delete('/api/mesh/history', (_req: Request, res: Response) => {
+  const cleared = clearMeshConversationHistory();
+  broadcastMeshWs({
+    type: 'mesh:cycle_progress',
+    loopState: cleared.loopState,
+    conversationHistory: cleared.conversationHistory,
+    crossBuffer: getCrossBuffer(),
+  });
+  res.json({
+    ok: true,
+    conversationHistory: cleared.conversationHistory,
+    loopState: cleared.loopState,
+  });
+});
+
+app.post('/api/mesh/buffer/purge', (req: Request, res: Response) => {
+  clearCrossBuffer();
+  const includeHistory = Boolean(req.body?.includeHistory);
+  let history = getMeshConversationHistory();
+  let loopState = getMeshLoopState();
+  if (includeHistory) {
+    const cleared = clearMeshConversationHistory();
+    history = cleared.conversationHistory;
+    loopState = cleared.loopState;
+  }
+  broadcastMeshWs({
+    type: 'mesh:buffer_cleared',
+    crossBuffer: [],
+  });
+  broadcastMeshWs({
+    type: 'mesh:cycle_progress',
+    loopState,
+    conversationHistory: history,
+    crossBuffer: [],
+  });
+  res.json({
+    ok: true,
+    crossBuffer: [],
+    conversationHistory: history,
+    loopState,
+  });
 });
 
 app.post('/api/mesh/ledger', (req: Request, res: Response) => {

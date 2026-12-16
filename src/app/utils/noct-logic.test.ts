@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ACODE_ACTIVATION_CODE,
   applyVoicePreset,
   buildBackupPayload,
   capMemory,
@@ -15,6 +16,8 @@ import {
   formatBytes,
   LOCAL_ACTIVATION_PROMPT,
   MAX_MEMORY_RECORDS,
+  MESH_CODE_ACTIVATION,
+  MESH_LINK_PROMPT,
   normalizeUiLayout,
   parseCommand,
   parseImportedMemory,
@@ -424,5 +427,16 @@ test('NOCT 00_48 defaults enable direct chat, deep balanced reasoning, unpinned 
   assert.match(LOCAL_ACTIVATION_PROMPT, /Direto, Rio de Janeiro, Sem IA/);
   assert.match(LOCAL_ACTIVATION_PROMPT, /Thomas/);
   assert.match(LOCAL_ACTIVATION_PROMPT, /Real/);
+});
+
+test('Mesh link prompt, JS code activation, and Acode HTML contain 5 tools and 10-exchange auto-stop rule', () => {
+  assert.match(MESH_LINK_PROMPT, /Coordenador → IA 1 Local → IA 2 IP → IA 3 Server/);
+  assert.match(MESH_LINK_PROMPT, /10 TROCAS/i);
+  assert.match(MESH_CODE_ACTIVATION, /\/api\/mesh\/ping/);
+  assert.match(MESH_CODE_ACTIVATION, /\/api\/mesh\/cycle/);
+  assert.match(MESH_CODE_ACTIVATION, /SAFE_LIMIT = Math\.min\(10/);
+  assert.match(ACODE_ACTIVATION_CODE, /<!DOCTYPE html>/i);
+  assert.match(ACODE_ACTIVATION_CODE, /MAX_TROCAS = 10/);
+  assert.match(ACODE_ACTIVATION_CODE, /\/api\/mesh\/buffer\/purge/);
 });
 

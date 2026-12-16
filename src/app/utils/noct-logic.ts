@@ -53,6 +53,188 @@ Você é o NOCT 00_48 (fusão LUNA+NOCT) rodando em ambiente local isolado para 
    - Priorize dados locais isolados (Thomas + Real + Memória Viva) e mantenha o checkpoint de progresso em pé entre Local, Peer IP e Servidor Principal.
    - Entregue apenas a resposta final equilibrada, honesta e com próximo passo acionável.`;
 
+export const MESH_LINK_PROMPT = `[PROMPT DE LIGAÇÃO · MALHA 3-IAs NOCT 00_48]
+Sistema: Malha Coordenada 3-IAs (Coordenador → IA 1 Local → IA 2 IP → IA 3 Server → Coordenador).
+Âncora Fixa: Identidade 00_40 | Estilo: Direto, Rio de Janeiro, Sem IA | Bases Offline: Thomas & Real.
+
+REGRAS DAS 5 FERRAMENTAS ATIVAS:
+1. ROTEAMENTO DE MENSAGENS: Receba a saída do nó anterior, responda em até 4 linhas objetivas e passe para o próximo nó da cadeia (Coordenador → IA 1 → IA 2 → IA 3 → Coordenador).
+2. HISTÓRICO COMPARTILHADO: Leia todo o histórico das trocas anteriores antes de responder para não repetir assunto nem perder contexto.
+3. CONTADOR DE RODADAS + AUTO-STOP (MÁX 10 TROCAS): Cada fala conta +1 troca no contador (1/10 até 10/10). Ao bater 10 trocas, PARE IMEDIATAMENTE e entregue apenas a síntese final + próximo passo concreto para não travar o aparelho.
+4. VALIDAÇÃO DE CONEXÃO: Antes de enviar para a próxima IA, valide se o nó responde (ping online). Se estiver offline, registre o bloqueio sem travar a cadeia.
+5. LIMPEZA DE BUFFER: Ao iniciar ciclo novo ou encerrar em 10/10, limpe a fila WebSocket acumulada após consolidar o checkpoint.
+
+FORMATO DE RESPOSTA DE CADA NÓ:
+- NÓ: [IA 1 Local | IA 2 IP | IA 3 Server | Coordenador]
+- TROCA: [X/10]
+- POSIÇÃO DIRETA: (máx 3 linhas objetivas)
+- PRÓXIMO PASSO PARA O PRÓXIMO NÓ: (1 linha direta)`;
+
+export const MESH_CODE_ACTIVATION = `// ATIVAÇÃO COMPLETA MALHA 3-IAs NOCT 00_48 (5 FERRAMENTAS + AUTO-STOP 10 TROCAS)
+// Compatível com Node.js 18+ ou navegador conectado ao servidor NOCT
+
+export async function runNoct3AiMeshCycle({
+  hubOrigin = 'http://127.0.0.1:3000',
+  objective = 'Alinhar progresso do projeto entre IA 1 Local, IA 2 IP e IA 3 Server',
+  maxExchanges = 10,
+  requireOnlineCheck = true,
+} = {}) {
+  const SAFE_LIMIT = Math.min(10, Math.max(1, Number(maxExchanges) || 10));
+  const conversationHistory = [];
+  let exchangeCount = 0;
+
+  // 4. Validação de conexão dos 3 nós antes de enviar mensagens
+  const pingRes = await fetch(\`\${hubOrigin}/api/mesh/ping\`, { method: 'POST' });
+  const pingData = await pingRes.json();
+  const nodes = Array.isArray(pingData.nodes) ? pingData.nodes : [];
+  const onlineNodes = requireOnlineCheck ? nodes.filter((n) => n.status === 'online') : nodes;
+
+  if (requireOnlineCheck && onlineNodes.length === 0) {
+    throw new Error('Validação bloqueou envio: nenhuma das 3 IAs está online.');
+  }
+
+  // 1. Roteamento + 2. Histórico + 3. Contador Auto-Stop 10 trocas
+  const cycleRes = await fetch(\`\${hubOrigin}/api/mesh/cycle\`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      objective,
+      maxExchanges: SAFE_LIMIT,
+      requireOnlineCheck,
+      resetFirst: true,
+    }),
+  });
+  const cycleData = await cycleRes.json();
+  exchangeCount = cycleData.loopState?.exchangeCount ?? 0;
+  conversationHistory.push(...(cycleData.conversationHistory || []));
+
+  // 5. Limpeza de buffer WebSocket se atingiu o teto ou concluiu
+  if (exchangeCount >= SAFE_LIMIT) {
+    console.log(\`[AUTO-STOP \${exchangeCount}/\${SAFE_LIMIT}] Regra de parada ativada.\`);
+  }
+  return {
+    exchangeCount,
+    maxExchanges: SAFE_LIMIT,
+    stoppedByRule: Boolean(cycleData.stoppedByRule),
+    conversationHistory,
+    ledger: cycleData.ledger,
+  };
+}`;
+
+export const ACODE_ACTIVATION_CODE = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOCT 00_48 · Malha 3-IAs (Acode)</title>
+  <style>
+    body { margin: 0; font-family: monospace; background: #070a0e; color: #e0f8e9; padding: 12px; }
+    .card { border: 1px solid #1a2c22; background: #0d131a; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    h1 { font-size: 15px; color: #00ff66; margin: 0 0 8px; }
+    label { display: block; font-size: 11px; color: #88b398; margin-top: 8px; }
+    input, button { width: 100%; box-sizing: border-box; padding: 9px; margin-top: 4px; border-radius: 6px; font-family: monospace; font-size: 12px; }
+    input { background: #070a0e; color: #e0f8e9; border: 1px solid #1a2c22; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    button { border: none; font-weight: bold; cursor: pointer; }
+    .btn-go { background: #00ff66; color: #05080a; }
+    .btn-stop { background: #ff007f; color: #fff; }
+    .btn-sec { background: #00e5ff; color: #05080a; }
+    .btn-clr { background: #1a2c22; color: #e0f8e9; }
+    .bar-wrap { height: 10px; background: #070a0e; border: 1px solid #1a2c22; border-radius: 4px; overflow: hidden; margin: 8px 0; }
+    .bar-fill { height: 100%; width: 0%; background: #00ff66; }
+    .log { max-height: 320px; overflow-y: auto; font-size: 11px; line-height: 1.45; white-space: pre-wrap; }
+    .msg { border-left: 2px solid #00e5ff; padding: 6px 8px; margin-bottom: 6px; background: #070a0e; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>NOCT 00_48 · MALHA 3-IAs (ACODE ANDROID)</h1>
+    <label>URL do Servidor NOCT (ex: http://192.168.1.10:3000)</label>
+    <input id="hubUrl" value="http://127.0.0.1:3000" />
+    <label>Objetivo da Rodada</label>
+    <input id="obj" value="Alinhar IA 1, IA 2 e IA 3 mantendo progresso em pé" />
+    <label>Contador de Trocas (Regra Auto-Stop: máx 10 trocas)</label>
+    <div id="counterText" style="color:#00ff66;font-weight:bold;margin-top:4px;">Trocas: 0 / 10 · Status: IDLE</div>
+    <div class="bar-wrap"><div id="barFill" class="bar-fill"></div></div>
+    <div class="row">
+      <button class="btn-sec" onclick="validarConexoes()">1. Validar 3 IAs</button>
+      <button class="btn-go" onclick="iniciarCiclo()">2. Iniciar (Auto-Stop 10)</button>
+      <button class="btn-stop" onclick="pararAgora()">Parar Agora</button>
+      <button class="btn-clr" onclick="limparBuffer()">Limpar Buffer WS</button>
+    </div>
+  </div>
+  <div class="card">
+    <div style="color:#00e5ff;font-weight:bold;margin-bottom:6px;">HISTÓRICO COMPARTILHADO (COORDENADOR → IA1 → IA2 → IA3)</div>
+    <div id="log" class="log">Pronto para iniciar no Acode.</div>
+  </div>
+  <script>
+    const MAX_TROCAS = 10;
+    let contador = 0;
+    let pararSolicitado = false;
+    let historico = [];
+
+    function atualizarContador(n, status) {
+      contador = Math.min(MAX_TROCAS, Math.max(0, n));
+      document.getElementById('counterText').textContent = 'Trocas: ' + contador + ' / ' + MAX_TROCAS + ' · Status: ' + status;
+      document.getElementById('barFill').style.width = ((contador / MAX_TROCAS) * 100) + '%';
+    }
+
+    function renderHistorico() {
+      const box = document.getElementById('log');
+      if (!historico.length) { box.textContent = 'Sem trocas registradas ainda.'; return; }
+      box.innerHTML = historico.map((m) =>
+        '<div class="msg"><strong>#' + m.exchangeNumber + '/' + MAX_TROCAS + ' · ' + m.senderLabel + ' → ' + m.targetLabel + '</strong><br/>' + m.message + '</div>'
+      ).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function validarConexoes() {
+      const hub = document.getElementById('hubUrl').value.trim().replace(/\\/$/, '');
+      const r = await fetch(hub + '/api/mesh/ping', { method: 'POST' });
+      const d = await r.json();
+      const online = (d.nodes || []).filter((n) => n.status === 'online').length;
+      atualizarContador(contador, 'PING ' + online + '/3 ONLINE');
+    }
+
+    async function iniciarCiclo() {
+      const hub = document.getElementById('hubUrl').value.trim().replace(/\\/$/, '');
+      const objective = document.getElementById('obj').value.trim();
+      pararSolicitado = false;
+      atualizarContador(0, 'RODANDO');
+      const r = await fetch(hub + '/api/mesh/cycle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ objective, maxExchanges: MAX_TROCAS, requireOnlineCheck: true, resetFirst: true })
+      });
+      const d = await r.json();
+      historico = Array.isArray(d.conversationHistory) ? d.conversationHistory : [];
+      renderHistorico();
+      const total = d.loopState ? d.loopState.exchangeCount : historico.length;
+      atualizarContador(total, d.stoppedByRule ? 'AUTO-STOP 10/10' : (d.loopState?.status || 'CONCLUÍDO'));
+    }
+
+    async function pararAgora() {
+      pararSolicitado = true;
+      const hub = document.getElementById('hubUrl').value.trim().replace(/\\/$/, '');
+      await fetch(hub + '/api/mesh/cycle/stop', { method: 'POST' });
+      atualizarContador(contador, 'PARADO MANUAL');
+    }
+
+    async function limparBuffer() {
+      const hub = document.getElementById('hubUrl').value.trim().replace(/\\/$/, '');
+      await fetch(hub + '/api/mesh/buffer/purge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ includeHistory: true })
+      });
+      historico = [];
+      renderHistorico();
+      atualizarContador(0, 'BUFFER & HISTÓRICO LIMPOS');
+    }
+  </script>
+</body>
+</html>`;
+
 export const DEFAULT_AI_CONTROL: AiControlConfig = {
   temperature: 0.7,
   maxOutputTokens: 2048,

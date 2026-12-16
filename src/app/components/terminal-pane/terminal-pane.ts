@@ -20,8 +20,11 @@ import type {
   AiControlConfig,
   MemoryEntry,
   MeshConnectedPeer,
+  MeshConversationEntry,
   MeshCrossEventType,
   MeshCrossMessage,
+  MeshCycleStatus,
+  MeshLoopState,
   MeshNodeConfig,
   MeshProgressLedger,
   MeshTranscriptTurn,
@@ -35,10 +38,13 @@ import {NoctApi, type ServerHealth} from '../../services/noct-api';
 import {NoctPwa} from '../../services/noct-pwa';
 import {NoctStorage} from '../../services/noct-storage';
 import {
+  ACODE_ACTIVATION_CODE,
   DEFAULT_AI_CONTROL,
   LOCAL_ACTIVATION_PROMPT,
   LOCKED_IDENTITY_ANCHOR,
   LOCKED_STYLE_FILTER,
+  MESH_CODE_ACTIVATION,
+  MESH_LINK_PROMPT,
   normalizeAiControl,
 } from '../../utils/noct-logic';
 
@@ -308,14 +314,202 @@ export type TerminalSubTab = 'shell' | 'mesh' | 'control';
             }
           </div>
 
-          <!-- Align 3 IAs Form -->
+          <!-- Painel das 5 Ferramentas & Contador Auto-Stop (Máx 10 Trocas) -->
+          <div class="rounded border border-[#00ff66]/55 bg-[#0d131a] p-3 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1a2c22] pb-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <mat-icon class="!text-[16px] !w-4 !h-4 text-[#00ff66]">repeat</mat-icon>
+                <span class="font-bold text-[#00ff66]">
+                  CONTADOR DE RODADAS & REGRA AUTO-STOP (MÁX {{ loopState().maxExchanges }} TROCAS)
+                </span>
+              </div>
+              <span
+                class="rounded border px-2 py-0.5 text-[10px] font-bold uppercase"
+                [class]="loopStatusBadgeClass(loopState().status)"
+              >
+                {{ loopStatusLabel(loopState().status) }}
+              </span>
+            </div>
+
+            <!-- Counter + Progress Bar -->
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span class="font-bold text-[#e0f8e9] tabular-nums">
+                  Trocas: <span class="text-[#00ff66]">{{ loopState().exchangeCount }}</span> / {{ loopState().maxExchanges }}
+                  · Rodadas completas: <span class="text-[#00e5ff]">{{ loopState().roundCount }}</span>
+                </span>
+                <span class="text-[10px] text-[#88b398]">
+                  Rota: {{ loopState().currentSpeaker || 'Coordenador → IA 1 → IA 2 → IA 3 → Coordenador' }}
+                </span>
+              </div>
+              <div class="h-2.5 w-full overflow-hidden rounded border border-[#1a2c22] bg-[#070a0e]">
+                <div
+                  class="h-full bg-[#00ff66]"
+                  [style.width.%]="loopProgressPercent()"
+                ></div>
+              </div>
+              @if (loopState().stopReason) {
+                <div class="text-[10px] text-[#ffaa00]">
+                  {{ loopState().stopReason }}
+                </div>
+              }
+            </div>
+
+            <!-- 5 Tools Live Status Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[10px]">
+              <div class="rounded border border-[#00ff66]/40 bg-[#070a0e] p-1.5">
+                <div class="font-bold text-[#00ff66]">1. Roteamento</div>
+                <div class="text-[#88b398]">Coord→1→2→3</div>
+              </div>
+              <div class="rounded border border-[#00e5ff]/40 bg-[#070a0e] p-1.5">
+                <div class="font-bold text-[#00e5ff]">2. Histórico</div>
+                <div class="text-[#88b398] tabular-nums">{{ conversationHistory().length }} msg(s)</div>
+              </div>
+              <div class="rounded border border-[#ffaa00]/40 bg-[#070a0e] p-1.5">
+                <div class="font-bold text-[#ffaa00]">3. Auto-Stop</div>
+                <div class="text-[#88b398] tabular-nums">{{ loopState().exchangeCount }}/{{ loopState().maxExchanges }} limite</div>
+              </div>
+              <div class="rounded border border-[#00ff66]/40 bg-[#070a0e] p-1.5">
+                <div class="font-bold text-[#00ff66]">4. Validação</div>
+                <div class="text-[#88b398] tabular-nums">{{ onlineMeshCount() }}/3 online</div>
+              </div>
+              <div class="rounded border border-[#00e5ff]/40 bg-[#070a0e] p-1.5 col-span-2 sm:col-span-1">
+                <div class="font-bold text-[#00e5ff]">5. Limpar Buffer</div>
+                <div class="text-[#88b398] tabular-nums">{{ crossBuffer().length }} na fila</div>
+              </div>
+            </div>
+
+            <!-- Cycle Controls -->
+            <form [formGroup]="cycleForm" (ngSubmit)="runRoutedMeshCycle()" class="space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <div class="sm:col-span-3">
+                  <label for="cycle-obj" class="block text-[10px] text-[#88b398] mb-1">
+                    Objetivo do Ciclo (Coordenador → IA 1 → IA 2 → IA 3 → Coordenador)
+                  </label>
+                  <input
+                    id="cycle-obj"
+                    type="text"
+                    formControlName="objective"
+                    placeholder="Ex: Alinhar estado do projeto e definir próximo passo..."
+                    class="w-full rounded border border-[#1a2c22] bg-[#070a0e] px-2.5 py-1.5 text-xs text-[#e0f8e9] focus:border-[#00ff66] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label for="cycle-max" class="block text-[10px] text-[#88b398] mb-1">
+                    Parar após (1–10 trocas)
+                  </label>
+                  <input
+                    id="cycle-max"
+                    type="number"
+                    min="1"
+                    max="10"
+                    formControlName="maxExchanges"
+                    class="w-full rounded border border-[#1a2c22] bg-[#070a0e] px-2.5 py-1.5 text-xs text-[#00ff66] font-bold focus:border-[#00ff66] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="inline-flex items-center gap-2 text-[11px] text-[#e0f8e9] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    formControlName="requireOnlineCheck"
+                    class="h-3.5 w-3.5 accent-[#00ff66]"
+                  />
+                  <span>Validar se cada IA está online antes de enviar (desmarcar usa Ponte Standby)</span>
+                </label>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="submit"
+                    [disabled]="cycleBusy()"
+                    class="inline-flex items-center gap-1 rounded bg-[#00ff66] px-3 py-1.5 text-[11px] font-bold text-[#05080a] hover:bg-[#33ff85] cursor-pointer disabled:opacity-50"
+                  >
+                    <mat-icon class="!text-[14px] !w-3.5 !h-3.5 leading-none">
+                      {{ cycleBusy() ? 'hourglass_top' : 'play_arrow' }}
+                    </mat-icon>
+                    <span>{{ cycleBusy() ? 'Conversando...' : 'Iniciar Ciclo (Auto-Stop 10)' }}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="stopCycleNow()"
+                    class="inline-flex items-center gap-1 rounded border border-[#ff007f]/60 bg-[#ff007f]/15 px-2.5 py-1.5 text-[11px] font-bold text-[#ff70b8] hover:bg-[#ff007f]/25 cursor-pointer"
+                  >
+                    <mat-icon class="!text-[14px] !w-3.5 !h-3.5 leading-none">stop_circle</mat-icon>
+                    <span>Parar</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="resetCycleCounterNow()"
+                    class="inline-flex items-center gap-1 rounded border border-[#1a2c22] bg-[#070a0e] px-2.5 py-1.5 text-[11px] text-[#e0f8e9] hover:border-[#00e5ff]/60 cursor-pointer"
+                  >
+                    <mat-icon class="!text-[14px] !w-3.5 !h-3.5 leading-none">restart_alt</mat-icon>
+                    <span>Zerar (0/10)</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- Shared Conversation History (Tool 2) -->
+          <div class="rounded border border-[#00e5ff]/45 bg-[#0d131a] p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1a2c22] pb-2">
+              <div class="font-bold text-[#00e5ff]">
+                HISTÓRICO DA CONVERSA ENTRE AS 3 IAs ({{ conversationHistory().length }})
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  (click)="clearHistoryNow()"
+                  class="inline-flex items-center gap-1 rounded border border-[#ff007f]/40 bg-[#ff007f]/10 px-2 py-0.5 text-[10px] text-[#ff70b8] hover:bg-[#ff007f]/20 cursor-pointer"
+                >
+                  <mat-icon class="!text-[12px] !w-3 !h-3 leading-none">delete</mat-icon>
+                  <span>Limpar Histórico</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="purgeAllMeshBuffers()"
+                  class="inline-flex items-center gap-1 rounded border border-[#ffaa00]/45 bg-[#ffaa00]/10 px-2 py-0.5 text-[10px] text-[#ffaa00] hover:bg-[#ffaa00]/20 cursor-pointer"
+                >
+                  <mat-icon class="!text-[12px] !w-3 !h-3 leading-none">cleaning_services</mat-icon>
+                  <span>Limpar Buffer + Histórico</span>
+                </button>
+              </div>
+            </div>
+
+            @if (conversationHistory().length > 0) {
+              <div class="max-h-64 overflow-y-auto space-y-2 pr-1">
+                @for (item of conversationHistory(); track item.id) {
+                  <div class="rounded border border-[#1a2c22] bg-[#070a0e] p-2.5 space-y-1">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                      <span class="font-bold text-[#00ff66]">
+                        Troca #{{ item.exchangeNumber }}/{{ loopState().maxExchanges }} · {{ item.senderLabel }} → {{ item.targetLabel }}
+                      </span>
+                      <span class="text-[#7da58d] tabular-nums">
+                        [{{ item.status.toUpperCase() }}] · {{ item.model }} · {{ item.latencyMs }}ms · {{ item.timestamp }}
+                      </span>
+                    </div>
+                    <div class="text-xs text-[#e0f8e9] whitespace-pre-wrap">{{ item.message }}</div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="rounded border border-dashed border-[#1a2c22] bg-[#070a0e] px-3 py-2 text-[11px] text-[#7da58d]">
+                Histórico vazio. Clique em "Iniciar Ciclo (Auto-Stop 10)" para as 3 IAs conversarem em sequência.
+              </div>
+            }
+          </div>
+
+          <!-- Align 3 IAs Quick Single-Pass Form -->
           <form
             [formGroup]="alignForm"
             (ngSubmit)="runMeshAlign()"
-            class="rounded border border-[#00e5ff]/45 bg-[#0d131a] p-3 space-y-2.5"
+            class="rounded border border-[#1a2c22] bg-[#0d131a] p-3 space-y-2.5"
           >
             <div class="font-bold text-[#00e5ff]">
-              RODADA DE ALINHAMENTO ENTRE AS 3 IAs
+              RODADA ÚNICA RÁPIDA DE ALINHAMENTO (1 PASSO POR NÓ)
             </div>
             <div class="flex flex-col sm:flex-row gap-2">
               <input
@@ -330,9 +524,9 @@ export type TerminalSubTab = 'shell' | 'mesh' | 'control';
                 class="inline-flex items-center justify-center gap-1.5 rounded bg-[#00e5ff] px-4 py-2 text-xs font-bold text-[#05080a] hover:opacity-90 cursor-pointer disabled:opacity-50 shrink-0"
               >
                 <mat-icon class="!text-[15px] !w-4 !h-4 leading-none">
-                  {{ aligning() ? 'sync' : 'bolt' }}
+                  {{ aligning() ? 'hourglass_top' : 'bolt' }}
                 </mat-icon>
-                <span>{{ aligning() ? 'Alinhando 3 IAs...' : 'Alinhar 3 IAs Agora' }}</span>
+                <span>{{ aligning() ? 'Alinhando 3 IAs...' : 'Alinhar 3 IAs (1 Passo)' }}</span>
               </button>
             </div>
           </form>
@@ -537,6 +731,52 @@ export type TerminalSubTab = 'shell' | 'mesh' | 'control';
               </button>
             </div>
           </form>
+
+          <!-- Prompt de Ligação + Código de Ativação + Código Acode (Android) -->
+          <div class="rounded border border-[#00e5ff]/45 bg-[#0d131a] p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1a2c22] pb-2">
+              <div class="font-bold text-[#00e5ff]">
+                PROMPT DE LIGAÇÃO & CÓDIGO DE ATIVAÇÃO (JS + ACODE ANDROID)
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  (click)="activeSnippetTab.set('link')"
+                  class="rounded border px-2 py-0.5 text-[10px] font-bold cursor-pointer"
+                  [class]="activeSnippetTab() === 'link' ? 'border-[#00ff66] bg-[#00ff66] text-[#05080a]' : 'border-[#1a2c22] bg-[#070a0e] text-[#88b398]'"
+                >
+                  Prompt Ligação
+                </button>
+                <button
+                  type="button"
+                  (click)="activeSnippetTab.set('code')"
+                  class="rounded border px-2 py-0.5 text-[10px] font-bold cursor-pointer"
+                  [class]="activeSnippetTab() === 'code' ? 'border-[#00e5ff] bg-[#00e5ff] text-[#05080a]' : 'border-[#1a2c22] bg-[#070a0e] text-[#88b398]'"
+                >
+                  Código JS
+                </button>
+                <button
+                  type="button"
+                  (click)="activeSnippetTab.set('acode')"
+                  class="rounded border px-2 py-0.5 text-[10px] font-bold cursor-pointer"
+                  [class]="activeSnippetTab() === 'acode' ? 'border-[#ffaa00] bg-[#ffaa00] text-[#05080a]' : 'border-[#1a2c22] bg-[#070a0e] text-[#88b398]'"
+                >
+                  Código Acode
+                </button>
+                <button
+                  type="button"
+                  (click)="copyActiveMeshSnippet()"
+                  class="inline-flex items-center gap-1 rounded border border-[#00ff66]/55 bg-[#00ff66]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#00ff66] hover:bg-[#00ff66]/20 cursor-pointer"
+                >
+                  <mat-icon class="!text-[12px] !w-3 !h-3 leading-none">
+                    {{ meshSnippetCopied() ? 'check' : 'content_copy' }}
+                  </mat-icon>
+                  <span>{{ meshSnippetCopied() ? 'Copiado!' : 'Copiar Selecionado' }}</span>
+                </button>
+              </div>
+            </div>
+            <pre class="max-h-56 overflow-y-auto rounded border border-[#1a2c22] bg-[#070a0e] p-2.5 text-[11px] leading-relaxed text-[#e0f8e9] whitespace-pre-wrap select-all">{{ activeMeshSnippetText() }}</pre>
+          </div>
         </div>
       }
 
@@ -981,7 +1221,13 @@ export class TerminalPane implements OnInit, OnDestroy {
 
   protected readonly quickCommands = [
     'help',
+    'cycle',
+    'cycle stop',
+    'cycle reset',
+    'history',
     'prompt local',
+    'prompt ligacao',
+    'codigo acode',
     'status',
     'env status',
     'verify db',
@@ -1007,7 +1253,7 @@ export class TerminalPane implements OnInit, OnDestroy {
     {
       id: 'boot_2',
       kind: 'info',
-      text: 'Comandos: help | status | ws status | buffer | base <termo> | keys | ctrl | mesh ping | mesh align <obj> | clear\nAbas acima: [Terminal] [Malha 3-IAs] [Controle IA] + [Chaves]',
+      text: 'Comandos: help | cycle | cycle stop | cycle reset | history | ws status | buffer | mesh ping | clear\nAbas acima: [Terminal] [Malha 3-IAs] [Controle IA] + [Chaves]',
     },
   ]);
   protected readonly running = signal(false);
@@ -1019,15 +1265,43 @@ export class TerminalPane implements OnInit, OnDestroy {
   protected readonly meshLedger = signal<MeshProgressLedger | null>(null);
   protected readonly meshTurns = signal<MeshTranscriptTurn[]>([]);
   protected readonly crossBuffer = signal<MeshCrossMessage[]>([]);
+  protected readonly conversationHistory = signal<MeshConversationEntry[]>([]);
+  protected readonly loopState = signal<MeshLoopState>({
+    exchangeCount: 0,
+    maxExchanges: 10,
+    roundCount: 0,
+    status: 'idle',
+    stopReason: 'Pronto para iniciar ciclo Coordenador → IA 1 → IA 2 → IA 3.',
+    requireOnlineCheck: true,
+    lastUpdatedAt: '',
+  });
   protected readonly connectedPeers = signal<MeshConnectedPeer[]>([]);
   protected readonly wsStatus = signal<'disconnected' | 'connecting' | 'connected'>('disconnected');
   protected readonly wsQueueCount = signal(0);
   protected readonly meshBusy = signal(false);
   protected readonly aligning = signal(false);
+  protected readonly cycleBusy = signal(false);
   protected readonly savingLedger = signal(false);
   protected readonly meshBanner = signal('');
   protected readonly meshBannerErr = signal(false);
   protected readonly controlSavedMsg = signal('');
+  protected readonly activeSnippetTab = signal<'link' | 'code' | 'acode'>('link');
+  protected readonly meshSnippetCopied = signal(false);
+
+  protected readonly onlineMeshCount = computed(
+    () => this.meshNodes().filter((n) => n.status === 'online').length,
+  );
+  protected readonly loopProgressPercent = computed(() => {
+    const st = this.loopState();
+    const max = Math.max(1, st.maxExchanges || 10);
+    return Math.min(100, Math.round((st.exchangeCount / max) * 100));
+  });
+  protected readonly activeMeshSnippetText = computed(() => {
+    const tab = this.activeSnippetTab();
+    if (tab === 'code') return MESH_CODE_ACTIVATION;
+    if (tab === 'acode') return ACODE_ACTIVATION_CODE;
+    return MESH_LINK_PROMPT;
+  });
 
   // Offline Bases ('Thomas' & 'Real') + Isolated Environment signals
   protected readonly offlineBases = signal<OfflineContextState | null>(null);
@@ -1063,6 +1337,15 @@ export class TerminalPane implements OnInit, OnDestroy {
       'Sincronizar progresso do projeto NOCT V12 entre os 3 nós',
       {nonNullable: true},
     ),
+  });
+
+  protected readonly cycleForm = new FormGroup({
+    objective: new FormControl<string>(
+      'Alinhar progresso do projeto entre IA 1 Local, IA 2 IP e IA 3 Server',
+      {nonNullable: true},
+    ),
+    maxExchanges: new FormControl<number>(10, {nonNullable: true}),
+    requireOnlineCheck: new FormControl<boolean>(true, {nonNullable: true}),
   });
 
   protected readonly wsMsgForm = new FormGroup({
@@ -1256,6 +1539,8 @@ export class TerminalPane implements OnInit, OnDestroy {
             nodes?: MeshNodeConfig[];
             ledger?: MeshProgressLedger;
             crossBuffer?: MeshCrossMessage[];
+            conversationHistory?: MeshConversationEntry[];
+            loopState?: MeshLoopState;
             connectedPeers?: MeshConnectedPeer[];
           };
           if (Array.isArray(msg.nodes)) {
@@ -1267,6 +1552,12 @@ export class TerminalPane implements OnInit, OnDestroy {
           }
           if (Array.isArray(msg.crossBuffer)) {
             this.crossBuffer.set(msg.crossBuffer);
+          }
+          if (Array.isArray(msg.conversationHistory)) {
+            this.conversationHistory.set(msg.conversationHistory);
+          }
+          if (msg.loopState) {
+            this.loopState.set(msg.loopState);
           }
           if (Array.isArray(msg.connectedPeers)) {
             this.connectedPeers.set(msg.connectedPeers);
@@ -1498,6 +1789,12 @@ export class TerminalPane implements OnInit, OnDestroy {
       if (Array.isArray(state.crossBuffer)) {
         this.crossBuffer.set(state.crossBuffer);
       }
+      if (Array.isArray(state.conversationHistory)) {
+        this.conversationHistory.set(state.conversationHistory);
+      }
+      if (state.loopState) {
+        this.loopState.set(state.loopState);
+      }
       if (Array.isArray(state.connectedPeers)) {
         this.connectedPeers.set(state.connectedPeers);
       }
@@ -1515,6 +1812,135 @@ export class TerminalPane implements OnInit, OnDestroy {
       return 'border-[#ff007f]/60 bg-[#ff007f]/15 text-[#ff70b8]';
     }
     return 'border-[#ffaa00]/60 bg-[#ffaa00]/15 text-[#ffaa00]';
+  }
+
+  protected loopStatusBadgeClass(status: MeshCycleStatus): string {
+    if (status === 'running') {
+      return 'border-[#00e5ff]/60 bg-[#00e5ff]/15 text-[#00e5ff]';
+    }
+    if (status === 'stopped_max_limit') {
+      return 'border-[#ffaa00]/60 bg-[#ffaa00]/15 text-[#ffaa00]';
+    }
+    if (status === 'stopped_manual' || status === 'error') {
+      return 'border-[#ff007f]/60 bg-[#ff007f]/15 text-[#ff70b8]';
+    }
+    if (status === 'completed') {
+      return 'border-[#00ff66]/60 bg-[#00ff66]/15 text-[#00ff66]';
+    }
+    return 'border-[#1a2c22] bg-[#070a0e] text-[#88b398]';
+  }
+
+  protected loopStatusLabel(status: MeshCycleStatus): string {
+    switch (status) {
+      case 'running':
+        return 'RODANDO';
+      case 'stopped_max_limit':
+        return 'AUTO-STOP 10/10';
+      case 'stopped_manual':
+        return 'PARADO';
+      case 'completed':
+        return 'CONCLUÍDO';
+      case 'error':
+        return 'BLOQUEIO';
+      default:
+        return 'IDLE';
+    }
+  }
+
+  protected async runRoutedMeshCycle(): Promise<void> {
+    if (this.cycleBusy()) return;
+    const raw = this.cycleForm.getRawValue();
+    const maxExchanges = Math.min(10, Math.max(1, Math.round(Number(raw.maxExchanges) || 10)));
+    this.cycleForm.patchValue({maxExchanges}, {emitEvent: false});
+    this.cycleBusy.set(true);
+    this.meshBanner.set('');
+    try {
+      const res = await this.api.runMeshCycle({
+        objective: raw.objective.trim() || undefined,
+        maxExchanges,
+        requireOnlineCheck: Boolean(raw.requireOnlineCheck),
+        resetFirst: true,
+      });
+      this.meshNodes.set(res.nodes);
+      this.conversationHistory.set(res.conversationHistory);
+      this.loopState.set(res.loopState);
+      this.crossBuffer.set(res.crossBuffer);
+      this.applyLedgerToUi(res.ledger);
+      this.meshBannerErr.set(res.loopState.status === 'error');
+      this.meshBanner.set(res.summary);
+    } catch (err) {
+      this.meshBannerErr.set(true);
+      this.meshBanner.set(
+        err instanceof Error ? err.message : 'Erro ao executar ciclo 3-IAs.',
+      );
+    } finally {
+      this.cycleBusy.set(false);
+    }
+  }
+
+  protected async stopCycleNow(): Promise<void> {
+    try {
+      const st = await this.api.stopMeshCycle();
+      this.loopState.set(st);
+      this.meshBannerErr.set(false);
+      this.meshBanner.set(st.stopReason || 'Ciclo parado manualmente.');
+    } catch (err) {
+      this.meshBannerErr.set(true);
+      this.meshBanner.set(err instanceof Error ? err.message : 'Erro ao parar ciclo.');
+    }
+  }
+
+  protected async resetCycleCounterNow(): Promise<void> {
+    try {
+      const maxEx = Math.min(
+        10,
+        Math.max(1, Math.round(Number(this.cycleForm.controls.maxExchanges.getRawValue()) || 10)),
+      );
+      const st = await this.api.resetMeshCycleCounter(maxEx);
+      this.loopState.set(st);
+      this.meshBannerErr.set(false);
+      this.meshBanner.set(`Contador zerado (0/${st.maxExchanges}).`);
+    } catch (err) {
+      this.meshBannerErr.set(true);
+      this.meshBanner.set(err instanceof Error ? err.message : 'Erro ao zerar contador.');
+    }
+  }
+
+  protected async clearHistoryNow(): Promise<void> {
+    try {
+      const res = await this.api.clearMeshHistory();
+      this.conversationHistory.set(res.conversationHistory);
+      this.loopState.set(res.loopState);
+      this.meshBannerErr.set(false);
+      this.meshBanner.set('Histórico da conversa das 3 IAs limpo e contador zerado.');
+    } catch (err) {
+      this.meshBannerErr.set(true);
+      this.meshBanner.set(err instanceof Error ? err.message : 'Erro ao limpar histórico.');
+    }
+  }
+
+  protected async purgeAllMeshBuffers(): Promise<void> {
+    try {
+      const res = await this.api.purgeMeshBuffer(true);
+      this.crossBuffer.set(res.crossBuffer);
+      this.conversationHistory.set(res.conversationHistory);
+      this.loopState.set(res.loopState);
+      this.pendingWsQueue = [];
+      this.wsQueueCount.set(0);
+      this.meshBannerErr.set(false);
+      this.meshBanner.set('Buffer WebSocket, fila offline e histórico limpos (0/10).');
+    } catch (err) {
+      this.meshBannerErr.set(true);
+      this.meshBanner.set(err instanceof Error ? err.message : 'Erro ao limpar buffer e histórico.');
+    }
+  }
+
+  protected copyActiveMeshSnippet(): void {
+    if (!this.isBrowser || !navigator.clipboard) return;
+    void navigator.clipboard.writeText(this.activeMeshSnippetText()).then(() => {
+      this.meshSnippetCopied.set(true);
+      setTimeout(() => this.meshSnippetCopied.set(false), 2000);
+    });
   }
 
   protected async pingMesh(): Promise<void> {
@@ -1668,7 +2094,12 @@ export class TerminalPane implements OnInit, OnDestroy {
         [
           '=== COMANDOS DO TERMINAL NOCT-SH (00_48) ===',
           '• help                 Lista comandos do terminal',
+          '• cycle [obj]          Roda ciclo Coordenador→IA1→IA2→IA3 (Auto-Stop 10)',
+          '• cycle stop / reset   Para ciclo ativo ou zera contador (0/10)',
+          '• history / history clear  Exibe ou limpa histórico compartilhado das 3 IAs',
           '• prompt local         Exibe o prompt completo de ativação local (00_48)',
+          '• prompt ligacao       Exibe o Prompt de Ligação das 3 IAs',
+          '• codigo acode         Exibe o código completo para rodar no Acode (Android)',
           '• status               Estado do servidor, controle IA, PWA e Modo 3s',
           '• env status           Alocação de ambiente local isolado (Thomas/Real)',
           '• verify db            Checagem de integridade SHA-256 das bases offline',
@@ -1679,15 +2110,13 @@ export class TerminalPane implements OnInit, OnDestroy {
           '• buffer               Exibe mensagens cruzadas recentes no buffer',
           '• base <termo>         Consulta offline latência zero (Thomas + Real)',
           '• !thomas / !real <q>  Consulta direcionada na base Thomas ou Real',
-          '• mesh status          Exibe resumo dos 3 nós e do Progresso em Pé',
+          '• mesh status          Exibe resumo dos 3 nós, contador 0/10 e Progresso em Pé',
           '• mesh ping            Testa conectividade dos nós Local + IP + Server',
           '• mesh align <obj>     Executa rodada de alinhamento entre as 3 IAs',
           '• key88                Valida e atualiza a Gemini Key 8.8 no servidor',
           '• cert                 Emite/exibe resumo do Certificado de Propriedade',
-          '• mem stats            Resumo da Memória Viva local (0..500)',
-          '• mem clear            Limpa a memória viva local',
-          '• backup               Exporta backup JSON da memória viva',
-          '• download             Abre central de downloads (App Mobile / Android / PWA)',
+          '• mem stats / clear    Resumo ou limpeza da Memória Viva local',
+          '• backup / download    Exporta backup JSON ou abre downloads mobile',
           '• clear                Limpa a tela do terminal',
           '• !<comando> / texto   Consulta o núcleo NOCT V12 com parâmetros ativos',
         ].join('\n'),
@@ -1700,6 +2129,93 @@ export class TerminalPane implements OnInit, OnDestroy {
         'ok',
         `${LOCAL_ACTIVATION_PROMPT}\n\n(Dica: abra a aba [Controle IA] acima para copiar com 1 clique ou baixe o pacote isolado.)`,
       );
+      return;
+    }
+
+    if (low === 'prompt ligacao' || low === 'prompt ligação') {
+      this.push('ok', MESH_LINK_PROMPT);
+      return;
+    }
+
+    if (low === 'codigo acode' || low === 'código acode') {
+      this.push('ok', ACODE_ACTIVATION_CODE);
+      return;
+    }
+
+    if (low === 'cycle stop') {
+      const st = await this.api.stopMeshCycle();
+      this.loopState.set(st);
+      this.push('warn', st.stopReason || 'Ciclo parado manualmente.');
+      return;
+    }
+
+    if (low === 'cycle reset') {
+      const st = await this.api.resetMeshCycleCounter(10);
+      this.loopState.set(st);
+      this.push('ok', `Contador zerado: ${st.exchangeCount}/${st.maxExchanges} trocas.`);
+      return;
+    }
+
+    if (low === 'history clear') {
+      const res = await this.api.clearMeshHistory();
+      this.conversationHistory.set(res.conversationHistory);
+      this.loopState.set(res.loopState);
+      this.push('warn', 'Histórico compartilhado das 3 IAs limpo e contador 0/10 resetado.');
+      return;
+    }
+
+    if (low === 'history') {
+      await this.loadMeshState();
+      const hist = this.conversationHistory();
+      const st = this.loopState();
+      this.push(
+        hist.length > 0 ? 'ok' : 'info',
+        hist.length > 0
+          ? [
+              `CONTADOR: ${st.exchangeCount}/${st.maxExchanges} trocas · Status: ${st.status}`,
+              ...hist.map(
+                (h) =>
+                  `#${h.exchangeNumber}/${st.maxExchanges} [${h.senderLabel} → ${h.targetLabel}] (${h.timestamp}): ${h.message}`,
+              ),
+            ].join('\n')
+          : `Histórico vazio (${st.exchangeCount}/${st.maxExchanges}). Execute "cycle" para iniciar.`,
+      );
+      return;
+    }
+
+    if (low === 'cycle' || low.startsWith('cycle ')) {
+      const obj = cmd.slice('cycle'.length).trim();
+      this.running.set(true);
+      try {
+        const res = await this.api.runMeshCycle({
+          objective: obj || undefined,
+          maxExchanges: 10,
+          requireOnlineCheck: true,
+          resetFirst: true,
+        });
+        this.meshNodes.set(res.nodes);
+        this.conversationHistory.set(res.conversationHistory);
+        this.loopState.set(res.loopState);
+        this.crossBuffer.set(res.crossBuffer);
+        this.applyLedgerToUi(res.ledger);
+        this.push(
+          res.stoppedByRule ? 'warn' : 'ok',
+          [
+            `CICLO ${res.roundId} :: ${res.loopState.exchangeCount}/${res.loopState.maxExchanges} trocas (${res.loopState.status})`,
+            res.summary,
+            ...res.conversationHistory.map(
+              (h) => `#${h.exchangeNumber} ${h.senderLabel} → ${h.targetLabel}: ${h.message}`,
+            ),
+          ].join('\n'),
+        );
+      } catch (err) {
+        this.push(
+          'err',
+          err instanceof Error ? err.message : 'Erro ao executar ciclo 3-IAs.',
+        );
+      } finally {
+        this.running.set(false);
+      }
       return;
     }
 

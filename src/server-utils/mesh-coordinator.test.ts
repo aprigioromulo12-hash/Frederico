@@ -2,14 +2,23 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   appendCrossBufferMessage,
+  appendMeshConversationMessage,
   buildZeroDepsMeshPeerScript,
   clearCrossBuffer,
+  clearMeshConversationHistory,
   computeLedgerChecksum,
+  DEFAULT_MAX_MESH_EXCHANGES,
   getCrossBuffer,
   getKeyMaintenanceState,
+  getMeshConversationHistory,
+  getMeshLoopState,
   getMeshRuntimeState,
+  isMeshCycleStopRequested,
   normalizeEndpointUrl,
+  requestMeshCycleStop,
+  resetMeshCycleCounter,
   updateKeyMaintenanceState,
+  updateMeshLoopState,
   updateMeshNodes,
   updateMeshProgressLedger,
 } from './mesh-coordinator';
@@ -150,4 +159,56 @@ test('appendCrossBufferMessage appends monotonically and deduplicates by id', ()
       message: prev.message,
     });
   }
+});
+
+test('loop counter enforces auto-stop at 10 exchanges, saves conversation history, and resets cleanly', () => {
+  assert.equal(DEFAULT_MAX_MESH_EXCHANGES, 10);
+  clearMeshConversationHistory();
+
+  const running = updateMeshLoopState({
+    status: 'running',
+    exchangeCount: 9,
+    maxExchanges: 10,
+    roundCount: 2,
+  });
+  assert.equal(running.status, 'running');
+  assert.equal(running.exchangeCount, 9);
+
+  // Hitting 10 while running must flip immediately to stopped_max_limit
+  const autoStopped = updateMeshLoopState({
+    status: 'running',
+    exchangeCount: 10,
+    roundCount: 3,
+  });
+  assert.equal(autoStopped.status, 'stopped_max_limit');
+  assert.equal(autoStopped.exchangeCount, 10);
+  assert.match(autoStopped.stopReason || '', /10/);
+
+  const history = appendMeshConversationMessage({
+    exchangeNumber: 1,
+    roundNumber: 1,
+    senderId: 'hub-coordinator',
+    senderLabel: 'Coordenador',
+    targetId: 'node-local',
+    targetLabel: 'IA 1 · Local',
+    kind: 'local',
+    status: 'ok',
+    model: 'gemma3:4b',
+    latencyMs: 35,
+    message: 'Troca de teste gravada.',
+  });
+  assert.equal(history.length, 1);
+  assert.equal(getMeshConversationHistory()[0].message, 'Troca de teste gravada.');
+
+  const stoppedManual = requestMeshCycleStop();
+  assert.equal(stoppedManual.status, 'stopped_manual');
+  assert.equal(isMeshCycleStopRequested(), true);
+
+  const reset = resetMeshCycleCounter(10);
+  assert.equal(reset.exchangeCount, 0);
+  assert.equal(reset.status, 'idle');
+  assert.equal(isMeshCycleStopRequested(), false);
+  assert.equal(getMeshLoopState().exchangeCount, 0);
+
+  clearMeshConversationHistory();
 });

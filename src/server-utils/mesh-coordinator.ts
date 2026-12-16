@@ -4,14 +4,19 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import type {
   KeyRoutingPolicy,
+  MeshConversationEntry,
   MeshCrossEventType,
   MeshCrossMessage,
+  MeshCycleStatus,
+  MeshLoopState,
   MeshNodeConfig,
   MeshNodeKind,
   MeshProgressLedger,
   MeshTranscriptTurn,
   ServerKeySlotId,
 } from '../app/models/noct.types';
+
+export const DEFAULT_MAX_MESH_EXCHANGES = 10;
 
 export interface KeyMaintenanceState {
   routingPolicy: KeyRoutingPolicy;
@@ -24,6 +29,8 @@ export interface MeshPersistedState {
   ledger: MeshProgressLedger;
   recentTurns: MeshTranscriptTurn[];
   crossBuffer: MeshCrossMessage[];
+  conversationHistory: MeshConversationEntry[];
+  loopState: MeshLoopState;
   seqCounter: number;
 }
 
@@ -127,6 +134,18 @@ interface CombinedRuntimeState {
   mesh: MeshPersistedState;
 }
 
+export function createInitialLoopState(): MeshLoopState {
+  return {
+    exchangeCount: 0,
+    maxExchanges: DEFAULT_MAX_MESH_EXCHANGES,
+    roundCount: 0,
+    status: 'idle',
+    stopReason: 'Pronto para iniciar ciclo Coordenador → IA 1 → IA 2 → IA 3.',
+    requireOnlineCheck: true,
+    lastUpdatedAt: new Date().toISOString(),
+  };
+}
+
 function loadPersistedCombined(): CombinedRuntimeState {
   const defaultState: CombinedRuntimeState = {
     keys: {
@@ -139,6 +158,8 @@ function loadPersistedCombined(): CombinedRuntimeState {
       ledger: createInitialLedger(),
       recentTurns: [],
       crossBuffer: [],
+      conversationHistory: [],
+      loopState: createInitialLoopState(),
       seqCounter: 0,
     },
   };
@@ -146,6 +167,7 @@ function loadPersistedCombined(): CombinedRuntimeState {
   try {
     if (!existsSync(STATE_FILE)) return defaultState;
     const parsed = JSON.parse(readFileSync(STATE_FILE, 'utf-8')) as Partial<CombinedRuntimeState>;
+    const rawLoop = parsed.mesh?.loopState;
     return {
       keys: parsed.keys?.routingPolicy
         ? {
@@ -166,6 +188,23 @@ function loadPersistedCombined(): CombinedRuntimeState {
             crossBuffer: Array.isArray(parsed.mesh.crossBuffer)
               ? parsed.mesh.crossBuffer.slice(-100)
               : [],
+            conversationHistory: Array.isArray(parsed.mesh.conversationHistory)
+              ? parsed.mesh.conversationHistory.slice(-120)
+              : [],
+            loopState: rawLoop
+              ? {
+                  exchangeCount: Math.max(0, Math.round(Number(rawLoop.exchangeCount) || 0)),
+                  maxExchanges: Math.min(
+                    DEFAULT_MAX_MESH_EXCHANGES,
+                    Math.max(1, Math.round(Number(rawLoop.maxExchanges) || DEFAULT_MAX_MESH_EXCHANGES)),
+                  ),
+                  roundCount: Math.max(0, Math.round(Number(rawLoop.roundCount) || 0)),
+                  status: rawLoop.status === 'running' ? 'idle' : rawLoop.status || 'idle',
+                  ...(rawLoop.stopReason ? {stopReason: rawLoop.stopReason} : {}),
+                  requireOnlineCheck: rawLoop.requireOnlineCheck !== false,
+                  lastUpdatedAt: rawLoop.lastUpdatedAt || new Date().toISOString(),
+                }
+              : defaultState.mesh.loopState,
             seqCounter:
               typeof parsed.mesh.seqCounter === 'number' && Number.isFinite(parsed.mesh.seqCounter)
                 ? parsed.mesh.seqCounter
@@ -230,6 +269,8 @@ export function isSlotDisabled(slot: ServerKeySlotId): boolean {
   return runtimeState.keys.disabledSlots.includes(slot);
 }
 
+let manualCycleStopRequested = false;
+
 export function getMeshRuntimeState(): MeshPersistedState {
   return {
     nodes: runtimeState.mesh.nodes.map((n) => ({...n})),
@@ -240,7 +281,149 @@ export function getMeshRuntimeState(): MeshPersistedState {
     },
     recentTurns: [...runtimeState.mesh.recentTurns],
     crossBuffer: runtimeState.mesh.crossBuffer.map((m) => ({...m})),
+    conversationHistory: runtimeState.mesh.conversationHistory.map((c) => ({...c})),
+    loopState: {...runtimeState.mesh.loopState},
     seqCounter: runtimeState.mesh.seqCounter,
+  };
+}
+
+export function getMeshLoopState(): MeshLoopState {
+  return {...runtimeState.mesh.loopState};
+}
+
+export function getMeshConversationHistory(): MeshConversationEntry[] {
+  return runtimeState.mesh.conversationHistory.map((c) => ({...c}));
+}
+
+export function updateMeshLoopState(patch: {
+  exchangeCount?: number;
+  maxExchanges?: number;
+  roundCount?: number;
+  status?: MeshCycleStatus;
+  stopReason?: string;
+  currentSpeaker?: string;
+  requireOnlineCheck?: boolean;
+}): MeshLoopState {
+  const curr = runtimeState.mesh.loopState;
+  const maxExchanges =
+    typeof patch.maxExchanges === 'number' && Number.isFinite(patch.maxExchanges)
+      ? Math.min(DEFAULT_MAX_MESH_EXCHANGES, Math.max(1, Math.round(patch.maxExchanges)))
+      : curr.maxExchanges;
+  const exchangeCount =
+    typeof patch.exchangeCount === 'number' && Number.isFinite(patch.exchangeCount)
+      ? Math.min(maxExchanges, Math.max(0, Math.round(patch.exchangeCount)))
+      : curr.exchangeCount;
+
+  let status: MeshCycleStatus = patch.status ?? curr.status;
+  let stopReason = patch.stopReason ?? curr.stopReason;
+
+  // Regra de parada automática estrita ao atingir 10 trocas
+  if (exchangeCount >= maxExchanges && status === 'running') {
+    status = 'stopped_max_limit';
+    stopReason = `Parada automática ativada: limite de ${maxExchanges} trocas atingido para evitar loop.`;
+  }
+
+  runtimeState.mesh.loopState = {
+    exchangeCount,
+    maxExchanges,
+    roundCount:
+      typeof patch.roundCount === 'number' && Number.isFinite(patch.roundCount)
+        ? Math.max(0, Math.round(patch.roundCount))
+        : curr.roundCount,
+    status,
+    ...(stopReason ? {stopReason} : {}),
+    ...(patch.currentSpeaker !== undefined ? {currentSpeaker: patch.currentSpeaker} : {}),
+    requireOnlineCheck:
+      typeof patch.requireOnlineCheck === 'boolean'
+        ? patch.requireOnlineCheck
+        : curr.requireOnlineCheck,
+    lastUpdatedAt: new Date().toISOString(),
+  };
+  persistCombined();
+  return getMeshLoopState();
+}
+
+export function requestMeshCycleStop(): MeshLoopState {
+  manualCycleStopRequested = true;
+  return updateMeshLoopState({
+    status: 'stopped_manual',
+    currentSpeaker: undefined,
+    stopReason: 'Ciclo interrompido manualmente pelo operador.',
+  });
+}
+
+export function isMeshCycleStopRequested(): boolean {
+  return manualCycleStopRequested;
+}
+
+export function clearMeshCycleStopFlag(): void {
+  manualCycleStopRequested = false;
+}
+
+export function resetMeshCycleCounter(maxExchanges = DEFAULT_MAX_MESH_EXCHANGES): MeshLoopState {
+  manualCycleStopRequested = false;
+  return updateMeshLoopState({
+    exchangeCount: 0,
+    maxExchanges: Math.min(DEFAULT_MAX_MESH_EXCHANGES, Math.max(1, Math.round(maxExchanges))),
+    roundCount: 0,
+    status: 'idle',
+    currentSpeaker: undefined,
+    stopReason: 'Contador zerado. Pronto para novo ciclo.',
+  });
+}
+
+export function appendMeshConversationMessage(input: {
+  exchangeNumber: number;
+  roundNumber: number;
+  senderId: string;
+  senderLabel: string;
+  targetId: string;
+  targetLabel: string;
+  kind: MeshNodeKind | 'hub';
+  status: 'ok' | 'offline' | 'fallback';
+  model: string;
+  latencyMs: number;
+  message: string;
+}): MeshConversationEntry[] {
+  const now = new Date();
+  const entry: MeshConversationEntry = {
+    id: `conv_${Date.now()}_${input.exchangeNumber}_${Math.random().toString(36).slice(2, 6)}`,
+    exchangeNumber: input.exchangeNumber,
+    roundNumber: input.roundNumber,
+    senderId: String(input.senderId).slice(0, 60),
+    senderLabel: String(input.senderLabel).slice(0, 80),
+    targetId: String(input.targetId).slice(0, 60),
+    targetLabel: String(input.targetLabel).slice(0, 80),
+    kind: input.kind,
+    status: input.status,
+    model: String(input.model || 'noct-mesh').slice(0, 80),
+    latencyMs: Math.max(0, Math.round(input.latencyMs)),
+    message: String(input.message || '').trim().slice(0, 2000),
+    timestamp: now.toLocaleTimeString('pt-BR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }),
+  };
+
+  runtimeState.mesh.conversationHistory = [
+    ...runtimeState.mesh.conversationHistory,
+    entry,
+  ].slice(-120);
+  persistCombined();
+  return getMeshConversationHistory();
+}
+
+export function clearMeshConversationHistory(): {
+  conversationHistory: MeshConversationEntry[];
+  loopState: MeshLoopState;
+} {
+  runtimeState.mesh.conversationHistory = [];
+  const loopState = resetMeshCycleCounter(runtimeState.mesh.loopState.maxExchanges);
+  persistCombined();
+  return {
+    conversationHistory: [],
+    loopState,
   };
 }
 

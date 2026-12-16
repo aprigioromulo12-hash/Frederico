@@ -13,8 +13,11 @@ import type {
   MemoryEntry,
   MeshAlignResponse,
   MeshConnectedPeer,
+  MeshConversationEntry,
   MeshCrossEventType,
   MeshCrossMessage,
+  MeshCycleResponse,
+  MeshLoopState,
   MeshNodeConfig,
   MeshNodeKind,
   MeshProgressLedger,
@@ -754,6 +757,113 @@ export class NoctApi {
     if (!res.ok) {
       throw new Error('Falha ao limpar buffer cruzado.');
     }
+  }
+
+  async runMeshCycle(params: {
+    objective?: string;
+    maxExchanges?: number;
+    requireOnlineCheck?: boolean;
+    resetFirst?: boolean;
+  }): Promise<MeshCycleResponse> {
+    const res = await fetch('/api/mesh/cycle', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(params),
+    });
+    const raw = await res.text();
+    const parsed = safeParseJsonOrNull<MeshCycleResponse & {error?: string}>(raw);
+    if (!parsed || !res.ok) {
+      throw new Error(
+        parsed?.error || 'Falha ao executar ciclo roteado das 3 IAs.',
+      );
+    }
+    this.storage.saveMeshLedger(parsed.ledger);
+    return parsed;
+  }
+
+  async stopMeshCycle(): Promise<MeshLoopState> {
+    const res = await fetch('/api/mesh/cycle/stop', {method: 'POST'});
+    const raw = await res.text();
+    const parsed = safeParseJsonOrNull<{
+      ok: boolean;
+      loopState: MeshLoopState;
+      error?: string;
+    }>(raw);
+    if (!parsed || !res.ok || !parsed.loopState) {
+      throw new Error(parsed?.error || 'Falha ao parar ciclo 3-IAs.');
+    }
+    return parsed.loopState;
+  }
+
+  async resetMeshCycleCounter(maxExchanges = 10): Promise<MeshLoopState> {
+    const res = await fetch('/api/mesh/cycle/reset', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({maxExchanges}),
+    });
+    const raw = await res.text();
+    const parsed = safeParseJsonOrNull<{
+      ok: boolean;
+      loopState: MeshLoopState;
+      error?: string;
+    }>(raw);
+    if (!parsed || !res.ok || !parsed.loopState) {
+      throw new Error(parsed?.error || 'Falha ao zerar contador da malha.');
+    }
+    return parsed.loopState;
+  }
+
+  async clearMeshHistory(): Promise<{
+    conversationHistory: MeshConversationEntry[];
+    loopState: MeshLoopState;
+  }> {
+    const res = await fetch('/api/mesh/history', {method: 'DELETE'});
+    const raw = await res.text();
+    const parsed = safeParseJsonOrNull<{
+      ok: boolean;
+      conversationHistory: MeshConversationEntry[];
+      loopState: MeshLoopState;
+      error?: string;
+    }>(raw);
+    if (!parsed || !res.ok || !parsed.loopState) {
+      throw new Error(parsed?.error || 'Falha ao limpar histórico das 3 IAs.');
+    }
+    return {
+      conversationHistory: Array.isArray(parsed.conversationHistory)
+        ? parsed.conversationHistory
+        : [],
+      loopState: parsed.loopState,
+    };
+  }
+
+  async purgeMeshBuffer(includeHistory = false): Promise<{
+    crossBuffer: MeshCrossMessage[];
+    conversationHistory: MeshConversationEntry[];
+    loopState: MeshLoopState;
+  }> {
+    const res = await fetch('/api/mesh/buffer/purge', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({includeHistory}),
+    });
+    const raw = await res.text();
+    const parsed = safeParseJsonOrNull<{
+      ok: boolean;
+      crossBuffer: MeshCrossMessage[];
+      conversationHistory: MeshConversationEntry[];
+      loopState: MeshLoopState;
+      error?: string;
+    }>(raw);
+    if (!parsed || !res.ok || !parsed.loopState) {
+      throw new Error(parsed?.error || 'Falha ao purgar buffer da malha.');
+    }
+    return {
+      crossBuffer: Array.isArray(parsed.crossBuffer) ? parsed.crossBuffer : [],
+      conversationHistory: Array.isArray(parsed.conversationHistory)
+        ? parsed.conversationHistory
+        : [],
+      loopState: parsed.loopState,
+    };
   }
 
   async fetchOfflineBases(): Promise<OfflineContextState> {

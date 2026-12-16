@@ -276,6 +276,41 @@ export interface MeshConnectedPeer {
   lastSeenAt?: string;
 }
 
+export type MeshCycleStatus =
+  | 'idle'
+  | 'running'
+  | 'stopped_max_limit'
+  | 'stopped_manual'
+  | 'completed'
+  | 'error';
+
+export interface MeshConversationEntry {
+  id: string;
+  exchangeNumber: number;
+  roundNumber: number;
+  senderId: string;
+  senderLabel: string;
+  targetId: string;
+  targetLabel: string;
+  kind: MeshNodeKind | 'hub';
+  status: 'ok' | 'offline' | 'fallback';
+  model: string;
+  latencyMs: number;
+  message: string;
+  timestamp: string;
+}
+
+export interface MeshLoopState {
+  exchangeCount: number;
+  maxExchanges: number;
+  roundCount: number;
+  status: MeshCycleStatus;
+  stopReason?: string;
+  currentSpeaker?: string;
+  requireOnlineCheck: boolean;
+  lastUpdatedAt: string;
+}
+
 export interface MeshStateResponse {
   ok: boolean;
   serverOrigin: string;
@@ -285,6 +320,8 @@ export interface MeshStateResponse {
   recentTurns: MeshTranscriptTurn[];
   crossBuffer: MeshCrossMessage[];
   connectedPeers: MeshConnectedPeer[];
+  conversationHistory: MeshConversationEntry[];
+  loopState: MeshLoopState;
 }
 
 export interface MeshAlignResponse {
@@ -292,6 +329,18 @@ export interface MeshAlignResponse {
   roundId: string;
   alignedStatus: 'aligned' | 'degraded-aligned';
   turns: MeshTranscriptTurn[];
+  ledger: MeshProgressLedger;
+  crossBuffer: MeshCrossMessage[];
+  summary: string;
+}
+
+export interface MeshCycleResponse {
+  ok: boolean;
+  roundId: string;
+  stoppedByRule: boolean;
+  loopState: MeshLoopState;
+  conversationHistory: MeshConversationEntry[];
+  nodes: MeshNodeConfig[];
   ledger: MeshProgressLedger;
   crossBuffer: MeshCrossMessage[];
   summary: string;
