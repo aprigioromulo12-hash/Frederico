@@ -129,7 +129,7 @@ interface BrowserSpeechRecognition {
 
         <div class="flex-1 min-w-0">
           <label for="noct-composer-input" class="sr-only">
-            Mensagem ou comando para o NOCT
+            Mensagem ou comando para o Ødominio
           </label>
           <textarea
             #textArea

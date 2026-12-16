@@ -20,7 +20,7 @@ import {
 
 interface LiveLogEntry {
   id: string;
-  speaker: 'SISTEMA' | 'FAIXA' | 'NOCT';
+  speaker: 'SISTEMA' | 'FAIXA' | 'ØDOMINIO';
   text: string;
 }
 
@@ -121,7 +121,7 @@ interface LiveLogEntry {
               <span
                 class="mr-2 font-bold"
                 [class]="
-                  entry.speaker === 'NOCT'
+                  entry.speaker === 'ØDOMINIO'
                     ? 'text-[#00ff66]'
                     : entry.speaker === 'FAIXA'
                       ? 'text-[#ff70b8]'
@@ -147,7 +147,7 @@ interface LiveLogEntry {
             type="text"
             [formControl]="liveTextControl"
             (keydown.enter)="sendTextTurn()"
-            placeholder="Ou digite algo para o NOCT responder em voz..."
+            placeholder="Ou digite algo para o Ødominio responder em voz..."
             class="flex-1 rounded-md border border-[#1a2c22] bg-[#070a0e] px-3 py-2 text-xs text-[#e0f8e9] placeholder-[#88b398]/60 focus:border-[#ff007f] focus:outline-none min-h-[40px]"
           />
           <button
@@ -276,7 +276,7 @@ export class LiveModal implements OnInit, OnDestroy {
         } else if (msg.type === 'inputTranscript' && msg.text) {
           this.pushLog('FAIXA', msg.text);
         } else if (msg.type === 'outputTranscript' && msg.text) {
-          this.pushLog('NOCT', msg.text);
+          this.pushLog('ØDOMINIO', msg.text);
         } else if (msg.type === 'interrupted') {
           this.nextPlayTime = 0;
         } else if (msg.type === 'error') {

@@ -340,7 +340,7 @@ import {NoctApi} from '../../services/noct-api';
                       id="node-ip-model"
                       type="text"
                       formControlName="ipModel"
-                      placeholder="noct-peer-ip"
+                      placeholder="odominio-mesh-peer"
                       class="w-full rounded border border-[#1a2c22] bg-[#0d131a] px-2.5 py-1.5 text-xs text-[#e0f8e9] focus:border-[#00e5ff] focus:outline-none"
                     />
                   </div>
@@ -414,7 +414,7 @@ import {NoctApi} from '../../services/noct-api';
         <div
           class="flex items-center justify-between border-t border-[#1a2c22] bg-[#0d131a] px-4 py-2.5 text-[11px] text-[#7da58d]"
         >
-          <span>NOCT V12 · Cofre Server-Side + Malha 3-IAs</span>
+          <span>Ødominio · Cofre Server-Side + Malha 3-IAs</span>
           <button
             type="button"
             (click)="closeModal.emit()"
@@ -457,7 +457,7 @@ export class KeysMaintenanceModal implements OnInit {
     localModel: new FormControl<string>('gemma3:4b', {nonNullable: true}),
     ipEnabled: new FormControl<boolean>(true, {nonNullable: true}),
     ipEndpoint: new FormControl<string>('', {nonNullable: true}),
-    ipModel: new FormControl<string>('noct-peer-ip', {nonNullable: true}),
+    ipModel: new FormControl<string>('odominio-mesh-peer', {nonNullable: true}),
     remoteEnabled: new FormControl<boolean>(true, {nonNullable: true}),
     remoteEndpoint: new FormControl<string>('', {nonNullable: true}),
     remoteModel: new FormControl<string>('gemini-4-hydrogen', {
@@ -500,7 +500,7 @@ export class KeysMaintenanceModal implements OnInit {
       localModel: local?.model ?? 'gemma3:4b',
       ipEnabled: ip?.enabled ?? true,
       ipEndpoint: ip?.endpointUrl ?? '',
-      ipModel: ip?.model ?? 'noct-peer-ip',
+      ipModel: ip?.model ?? 'odominio-mesh-peer',
       remoteEnabled: remote?.enabled ?? true,
       remoteEndpoint: remote?.endpointUrl ?? '',
       remoteModel: remote?.model ?? 'gemini-4-hydrogen',
@@ -535,7 +535,7 @@ export class KeysMaintenanceModal implements OnInit {
   protected nodeStatusText(id: MeshNodeConfig['id']): string {
     const node = this.meshData()?.nodes.find((n) => n.id === id);
     if (!node) return 'Carregando...';
-    const base = (node.status || 'standby').toUpperCase();
+    const base = (node.status || 'offline').toUpperCase();
     const lat = node.lastLatencyMs ? ` · ${node.lastLatencyMs}ms` : '';
     const err = node.lastError ? ` · ${node.lastError}` : '';
     return `${base}${lat}${err}`;
@@ -636,7 +636,7 @@ export class KeysMaintenanceModal implements OnInit {
           id: 'node-ip',
           enabled: v.ipEnabled,
           endpointUrl: v.ipEndpoint.trim(),
-          model: v.ipModel.trim() || 'noct-peer-ip',
+          model: v.ipModel.trim() || 'odominio-mesh-peer',
         },
         {
           id: 'node-remote',

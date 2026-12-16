@@ -25,7 +25,7 @@ import {
 
 test('computeLedgerChecksum generates deterministic 16-char sha256 digest', () => {
   const base = {
-    project: 'NOCT V12',
+    project: 'Ødominio',
     version: 1,
     status: 'aligned' as const,
     activeObjective: 'Alinhar 3 IAs',

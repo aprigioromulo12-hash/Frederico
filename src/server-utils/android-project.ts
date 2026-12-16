@@ -8,7 +8,7 @@ export function buildAndroidNativeProjectEntries(params: {
   icon192?: Uint8Array;
   icon512?: Uint8Array;
 }): ZipInputEntry[] {
-  const root = 'noct-v12-android-app';
+  const root = 'odominio-android-app';
 
   const settingsGradle = `pluginManagement {
     repositories {
@@ -24,7 +24,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "NOCT_V12"
+rootProject.name = "Odominio"
 include(":app")
 `;
 
@@ -40,11 +40,11 @@ include(":app")
 }
 
 android {
-    namespace = "br.com.noctv12.cerebroreal"
+    namespace = "br.com.odominio.cerebroreal"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "br.com.noctv12.cerebroreal"
+        applicationId = "br.com.odominio.cerebroreal"
         minSdk = 24
         targetSdk = 35
         versionCode = 12
@@ -82,7 +82,7 @@ dependencies {
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="NOCT V12"
+        android:label="Ødominio"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.AppCompat.NoActionBar">
@@ -99,7 +99,7 @@ dependencies {
 </manifest>
 `;
 
-  const mainActivityKt = `package br.com.noctv12.cerebroreal
+  const mainActivityKt = `package br.com.odominio.cerebroreal
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -168,7 +168,7 @@ class MainActivity : AppCompatActivity() {
 `;
 
   const readme = [
-    'NOCT V12 - KIT APLICATIVO ANDROID NATIVO + TERMINAL + CERTIFICADO 00_48',
+    'ØDOMINIO - KIT APLICATIVO ANDROID NATIVO + TERMINAL + CERTIFICADO 00_48',
     '========================================================================',
     '',
     `Proprietario / Titular: ${params.certificate.ownerName} (${params.certificate.ownerEmail})`,
@@ -180,10 +180,10 @@ class MainActivity : AppCompatActivity() {
     '     ou instale via PWA WebAPK abrindo o link do app em uma aba direta no Chrome Android',
     '     -> menu (⋮) -> "Instalar aplicativo" (gera um WebAPK Android real na gaveta de apps).',
     '',
-    '   - Para chat e busca Luma, configure no campo "Servidor NOCT" a URL HTTPS do servidor com uma chave Gemini ativa.',
+    '   - Para chat e busca Luma, configure no campo "Servidor Ødominio" a URL HTTPS do servidor com uma chave Gemini ativa.',
     '',
     '2) GERAR O ARQUIVO .APK NATIVO (ANDROID STUDIO):',
-    '   - Extraia este .zip e abra a pasta "noct-v12-android-app" no Android Studio.',
+    '   - Extraia este .zip e abra a pasta "odominio-android-app" no Android Studio.',
     '   - Clique em Build -> Build Bundle(s) / APK(s) -> Build APK(s).',
     '   - Instale o app-debug.apk / app-release.apk gerado diretamente no seu celular Android.',
     '',
@@ -215,7 +215,7 @@ class MainActivity : AppCompatActivity() {
       data: Buffer.from(androidManifest, 'utf-8'),
     },
     {
-      path: `${root}/app/src/main/java/br/com/noctv12/cerebroreal/MainActivity.kt`,
+      path: `${root}/app/src/main/java/br/com/odominio/cerebroreal/MainActivity.kt`,
       data: Buffer.from(mainActivityKt, 'utf-8'),
     },
     {

@@ -188,7 +188,7 @@ export class NoctPwa {
       }
 
       if ('caches' in window) {
-        const cache = await caches.open('noct-v12-runtime-v3');
+        const cache = await caches.open('odominio-runtime-v5');
         let cachedCount = 0;
         await Promise.allSettled(
           urls.map(async (u) => {

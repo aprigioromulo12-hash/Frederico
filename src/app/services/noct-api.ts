@@ -6,7 +6,6 @@ import type {
   ApiUsageEndpoint,
   AttachmentItem,
   ImageResponse,
-  IsolatedEnvConfig,
   KeyMaintenanceResponse,
   KeyProbeResponse,
   KeyRoutingPolicy,
@@ -23,7 +22,6 @@ import type {
   MeshProgressLedger,
   MeshStateResponse,
   NoctProfile,
-  OfflineBasesIntegrity,
   OfflineContextBaseId,
   OfflineContextRecord,
   OfflineContextState,
@@ -482,67 +480,14 @@ export class NoctApi {
     const blob = await res.blob();
     const filename =
       params.format === 'zip'
-        ? 'noct-v12-zero-deps-server.zip'
-        : 'noct-v12-app-zero-deps.html';
+        ? 'odominio-zero-deps-server.zip'
+        : 'odominio-app-zero-deps.html';
     return {
       blob,
       filename,
-      sha256: res.headers.get('X-Noct-Sha256') || '',
-      certId: res.headers.get('X-Noct-Cert-Id') || '',
+      sha256: res.headers.get('X-Odominio-Sha256') || '',
+      certId: res.headers.get('X-Odominio-Cert-Id') || '',
     };
-  }
-
-  async fetchVisualApis(): Promise<VisualApisResponse> {
-    const res = await fetch('/api/apis/visual');
-    const raw = await res.text();
-    const parsed = safeParseJsonOrNull<VisualApisResponse & {error?: string}>(raw);
-    if (!parsed || !res.ok) {
-      throw new Error(
-        parsed?.error || 'Não foi possível carregar o painel visual de APIs.',
-      );
-    }
-    return parsed;
-  }
-
-  async verifyFalApi(): Promise<FalVerifyResult> {
-    const t0 = performance.now();
-    try {
-      const res = await fetch('/api/fal/verify', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-      });
-      const raw = await res.text();
-      const parsed = safeParseJsonOrNull<FalVerifyResult & {error?: string}>(raw);
-      if (!parsed) {
-        throw new Error('Resposta inválida ao verificar a API fal.ai.');
-      }
-      this.recordMetric({
-        endpoint: 'image',
-        model: parsed.configured ? 'fal-ai/flux/schnell' : 'gemini-3.1-flash-lite-image',
-        latencyMs: parsed.latencyMs || performance.now() - t0,
-        success: parsed.ok,
-      });
-      return parsed;
-    } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : 'Erro ao testar conexão fal.ai.';
-      this.recordMetric({
-        endpoint: 'image',
-        model: 'fal-ai/flux/schnell',
-        latencyMs: performance.now() - t0,
-        success: false,
-      });
-      return {
-        ok: false,
-        configured: false,
-        authValid: false,
-        fallbackActive: false,
-        latencyMs: Math.round(performance.now() - t0),
-        statusCode: 0,
-        checkedAt: new Date().toISOString(),
-        message: msg,
-      };
-    }
   }
 
   async fetchKeyMaintenance(): Promise<KeyMaintenanceResponse> {
@@ -667,7 +612,7 @@ export class NoctApi {
     );
     if (!parsed || !res.ok) {
       throw new Error(
-        parsed?.error || 'Falha ao alinhar os 3 nós da malha NOCT.',
+        parsed?.error || 'Falha ao alinhar os 3 nós da malha Ødominio.',
       );
     }
     this.storage.saveMeshLedger(parsed.ledger);
@@ -960,79 +905,6 @@ export class NoctApi {
       latencyMs: parsed.latencyMs ?? 0,
     };
   }
-
-  async updateIsolatedEnvironment(
-    patch: Partial<IsolatedEnvConfig>,
-  ): Promise<OfflineContextState> {
-    const res = await fetch('/api/context/environment', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify(patch),
-    });
-    const raw = await res.text();
-    const parsed = safeParseJsonOrNull<{
-      ok: boolean;
-      state: OfflineContextState;
-      error?: string;
-    }>(raw);
-    if (!parsed || !res.ok || !parsed.state) {
-      throw new Error(parsed?.error || 'Falha ao alocar ambiente local isolado.');
-    }
-    this.storage.saveOfflineBases(parsed.state);
-    return parsed.state;
-  }
-
-  async verifyOfflineIntegrity(): Promise<{
-    integrity: OfflineBasesIntegrity;
-    state: OfflineContextState;
-  }> {
-    const res = await fetch('/api/context/verify-integrity', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: '{}',
-    });
-    const raw = await res.text();
-    const parsed = safeParseJsonOrNull<{
-      ok: boolean;
-      integrity: OfflineBasesIntegrity;
-      state: OfflineContextState;
-      error?: string;
-    }>(raw);
-    if (!parsed || !res.ok || !parsed.integrity || !parsed.state) {
-      throw new Error(parsed?.error || 'Falha ao verificar integridade SHA-256.');
-    }
-    this.storage.saveOfflineBases(parsed.state);
-    return {integrity: parsed.integrity, state: parsed.state};
-  }
-
-  async syncLiveMemory(memories: MemoryEntry[]): Promise<{
-    syncedCount: number;
-    integrity: OfflineBasesIntegrity;
-    state: OfflineContextState;
-  }> {
-    const res = await fetch('/api/context/sync-live-memory', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({memories: memories.slice(-500)}),
-    });
-    const raw = await res.text();
-    const parsed = safeParseJsonOrNull<{
-      ok: boolean;
-      syncedCount: number;
-      integrity: OfflineBasesIntegrity;
-      state: OfflineContextState;
-      error?: string;
-    }>(raw);
-    if (!parsed || !res.ok || !parsed.integrity || !parsed.state) {
-      throw new Error(parsed?.error || 'Falha ao sincronizar Memória Viva.');
-    }
-    this.storage.saveOfflineBases(parsed.state);
-    return {
-      syncedCount: parsed.syncedCount ?? 0,
-      integrity: parsed.integrity,
-      state: parsed.state,
-    };
-  }
 }
 
 export interface OwnershipCertificateResult {
@@ -1075,45 +947,5 @@ export interface DownloadCatalogResponse {
   totalCount: number;
   totalBytes: number;
   items: DownloadCatalogItem[];
-}
-
-export interface VisualApiEndpointInfo {
-  id: string;
-  label: string;
-  command: string;
-  model: string;
-  route: string;
-}
-
-export interface VisualApiProvider {
-  id: 'falai' | 'gemini' | 'key88';
-  name: string;
-  role: string;
-  configured: boolean;
-  dedicated?: boolean;
-  activeMode: 'direct' | 'fallback' | 'dedicated' | 'shared' | 'missing';
-  envVar: string;
-  maskedHint: string | null;
-  keyLength: number;
-  fallbackLabel: string;
-  endpoints: VisualApiEndpointInfo[];
-}
-
-export interface VisualApisResponse {
-  ok: boolean;
-  checkedAt: string;
-  serverOrigin: string;
-  providers: VisualApiProvider[];
-}
-
-export interface FalVerifyResult {
-  ok: boolean;
-  configured: boolean;
-  authValid: boolean;
-  fallbackActive: boolean;
-  latencyMs: number;
-  statusCode: number;
-  checkedAt: string;
-  message: string;
 }
 

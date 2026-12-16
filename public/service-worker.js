@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'noct-v12-shell-v4';
-const RUNTIME_CACHE = 'noct-v12-runtime-v4';
+const SHELL_CACHE = 'odominio-shell-v5';
+const RUNTIME_CACHE = 'odominio-runtime-v5';
 
 const CORE_PRECACHE_URLS = [
   '/',
@@ -20,7 +20,7 @@ const OFFLINE_FALLBACK_HTML = `<!doctype html>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#070a0e" />
-  <title>NOCT V12 — Modo Offline Local</title>
+  <title>Ødominio — Modo Offline Local</title>
   <style>
     body {
       margin: 0;
@@ -57,9 +57,9 @@ const OFFLINE_FALLBACK_HTML = `<!doctype html>
 </head>
 <body>
   <div class="card">
-    <h1>NOCT V12 — Terminal Sem Conexão</h1>
+    <h1>Ødominio — Terminal Sem Conexão</h1>
     <p>Você está desconectado da rede e esta rota ainda não foi armazenada no cache local. Reconecte ou tente recarregar o shell principal.</p>
-    <button onclick="window.location.href='/'">Tentar Recarregar NOCT V12</button>
+    <button onclick="window.location.href='/'">Tentar Recarregar Ødominio</button>
   </div>
 </body>
 </html>`;
@@ -93,7 +93,7 @@ self.addEventListener('activate', (event) => {
         keys
           .filter(
             (key) =>
-              key.startsWith('noct-v12-') &&
+              (key.startsWith('odominio-') || key.startsWith('noct-v12-')) &&
               key !== SHELL_CACHE &&
               key !== RUNTIME_CACHE,
           )

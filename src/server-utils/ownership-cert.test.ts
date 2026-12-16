@@ -17,8 +17,8 @@ test('issueOwnershipCertificate creates a valid ECDSA P-256 + SHA-256 certificat
     issuedAt: '2026-11-21T00:18:00.000Z',
   });
 
-  assert.match(cert.certificateId, /^NOCT-0048-[A-F0-9]{12}$/);
-  assert.equal(cert.protocol, 'NOCT-V12-00_48');
+  assert.match(cert.certificateId, /^ODOM-0048-[A-F0-9]{12}$/);
+  assert.equal(cert.protocol, 'ODOM-00_48');
   assert.equal(cert.loyaltyPact, '00_40');
   assert.equal(cert.algorithm, 'ECDSA-P256-SHA256');
   assert.equal(verifyOwnershipCertificate(cert).valid, true);
@@ -42,7 +42,7 @@ test('buildAndroidNativeProjectEntries produces complete Android Studio Kotlin A
   });
   const certHtml = buildPrintableCertificateHtml(cert);
   const entries = buildAndroidNativeProjectEntries({
-    portableHtml: '<html><body>NOCT V12</body></html>',
+    portableHtml: '<html><body>Ødominio</body></html>',
     certificate: cert,
     certificateHtml: certHtml,
     icon192: Buffer.from([1, 2, 3]),
@@ -50,19 +50,19 @@ test('buildAndroidNativeProjectEntries produces complete Android Studio Kotlin A
   });
 
   const paths = entries.map((e) => e.path);
-  assert.ok(paths.includes('noct-v12-android-app/app/build.gradle.kts'));
-  const gradleProperties = entries.find((e) => e.path === 'noct-v12-android-app/gradle.properties');
+  assert.ok(paths.includes('odominio-android-app/app/build.gradle.kts'));
+  const gradleProperties = entries.find((e) => e.path === 'odominio-android-app/gradle.properties');
   assert.ok(gradleProperties);
   assert.equal(Buffer.from(gradleProperties.data).toString('utf-8'), 'android.useAndroidX=true\n');
-  assert.ok(paths.includes('noct-v12-android-app/app/src/main/AndroidManifest.xml'));
+  assert.ok(paths.includes('odominio-android-app/app/src/main/AndroidManifest.xml'));
   assert.ok(
     paths.includes(
-      'noct-v12-android-app/app/src/main/java/br/com/noctv12/cerebroreal/MainActivity.kt',
+      'odominio-android-app/app/src/main/java/br/com/odominio/cerebroreal/MainActivity.kt',
     ),
   );
-  assert.ok(paths.includes('noct-v12-android-app/app/src/main/assets/www/index.html'));
-  assert.ok(paths.includes('noct-v12-android-app/CERTIFICADO-PROPRIEDADE.json'));
-  assert.ok(paths.includes('noct-v12-android-app/CERTIFICADO-PROPRIEDADE.html'));
+  assert.ok(paths.includes('odominio-android-app/app/src/main/assets/www/index.html'));
+  assert.ok(paths.includes('odominio-android-app/CERTIFICADO-PROPRIEDADE.json'));
+  assert.ok(paths.includes('odominio-android-app/CERTIFICADO-PROPRIEDADE.html'));
 
   const zipBuf = createZipArchive(entries);
   assert.equal(zipBuf.readUInt32LE(0), 0x04034b50);

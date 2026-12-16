@@ -45,7 +45,7 @@ type CategoryFilter =
             routerLink="/downloads"
             class="font-display text-sm sm:text-lg font-bold tracking-tight text-[#00ff66] whitespace-nowrap shrink-0"
           >
-            NOCT V12 · Downloads
+            Ødominio · Downloads
           </a>
 
           <nav
@@ -98,7 +98,7 @@ type CategoryFilter =
               Todos os Downloads e Gerador de App Completo Sem Dependências
             </h1>
             <p class="text-sm leading-relaxed text-[#88b398]">
-              Baixe o aplicativo autônomo em arquivo único (sem npm, sem CDNs, com Terminal NOCT-SH e Certificado ECDSA P-256 verificável offline), o servidor Node.js puro sem node_modules, o kit nativo Android para compilar .apk e todos os arquivos PWA.
+              Baixe o aplicativo autônomo em arquivo único (sem npm, sem CDNs, com Terminal Ødominio-SH e Certificado ECDSA P-256 verificável offline), o servidor Node.js puro sem node_modules, o kit nativo Android para compilar .apk e todos os arquivos PWA.
             </p>
           </div>
 
@@ -454,7 +454,7 @@ export class DownloadsCenter implements OnInit {
   ];
 
   protected readonly genForm = new FormGroup({
-    appName: new FormControl<string>('NOCT V12', {nonNullable: true}),
+    appName: new FormControl<string>('Ødominio', {nonNullable: true}),
     ownerName: new FormControl<string>('Faixa', {nonNullable: true}),
     ownerEmail: new FormControl<string>('sasamariaoliveira4@gmail.com', {
       nonNullable: true,
@@ -538,7 +538,7 @@ export class DownloadsCenter implements OnInit {
       const val = this.genForm.getRawValue();
       const result = await this.api.generateZeroDepsApp({
         format,
-        appName: val.appName.trim() || 'NOCT V12',
+        appName: val.appName.trim() || 'Ødominio',
         ownerName: val.ownerName.trim() || 'Faixa',
         ownerEmail: val.ownerEmail.trim() || 'sasamariaoliveira4@gmail.com',
         serverOrigin: val.serverOrigin.trim(),
@@ -559,7 +559,7 @@ export class DownloadsCenter implements OnInit {
         filename: result.filename,
         bytes: result.blob.size,
         sha256: result.sha256,
-        certId: result.certId || this.catalog()?.certificateId || 'NOCT-0048',
+        certId: result.certId || this.catalog()?.certificateId || 'ODOM-0048',
       });
     } catch (err) {
       this.errorMsg.set(

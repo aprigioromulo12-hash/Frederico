@@ -5,7 +5,7 @@ import {join} from 'node:path';
 
 export interface NoctOwnershipCertificate {
   certificateId: string;
-  protocol: 'NOCT-V12-00_48';
+  protocol: 'ODOM-00_48';
   loyaltyPact: '00_40';
   ownerName: string;
   ownerEmail: string;
@@ -20,7 +20,7 @@ export interface NoctOwnershipCertificate {
   signatureBase64: string;
 }
 
-const KEY_DIR = join(tmpdir(), 'noct-v12-keys');
+const KEY_DIR = join(tmpdir(), 'odominio-keys');
 const PRIV_PATH = join(KEY_DIR, 'owner-ec-priv.pem');
 const PUB_PATH = join(KEY_DIR, 'owner-ec-pub.pem');
 
@@ -64,9 +64,9 @@ export function buildCanonicalPayload(fields: {
 }): string {
   return JSON.stringify({
     certificateId: fields.certificateId,
-    protocol: 'NOCT-V12-00_48',
+    protocol: 'ODOM-00_48',
     loyaltyPact: '00_40',
-    aiIdentity: 'NOCT V12 — Fusão LUNA+NOCT (Cérebro Real)',
+    aiIdentity: 'Ødominio — Fusão LUNA+Ødominio (Cérebro Real)',
     ownerName: fields.ownerName,
     ownerEmail: fields.ownerEmail,
     issuedAt: fields.issuedAt,
@@ -85,8 +85,8 @@ export function issueOwnershipCertificate(params: {
 }): NoctOwnershipCertificate {
   const ownerName = (params.ownerName || 'Faixa').trim() || 'Faixa';
   const ownerEmail =
-    (params.ownerEmail || 'proprietario@noct-v12.local').trim() ||
-    'proprietario@noct-v12.local';
+    (params.ownerEmail || 'proprietario@odominio.local').trim() ||
+    'proprietario@odominio.local';
   const instanceUrl = (params.instanceUrl || 'http://localhost:3000').trim();
   const key88Verified = Boolean(params.key88Verified);
   const issuedAt = params.issuedAt || new Date().toISOString();
@@ -96,7 +96,7 @@ export function issueOwnershipCertificate(params: {
     .digest('hex')
     .slice(0, 12)
     .toUpperCase();
-  const certificateId = params.certificateId || `NOCT-0048-${seedHash}`;
+  const certificateId = params.certificateId || `ODOM-0048-${seedHash}`;
 
   const canonicalPayload = buildCanonicalPayload({
     certificateId,
@@ -120,11 +120,11 @@ export function issueOwnershipCertificate(params: {
 
   return {
     certificateId,
-    protocol: 'NOCT-V12-00_48',
+    protocol: 'ODOM-00_48',
     loyaltyPact: '00_40',
     ownerName,
     ownerEmail,
-    aiIdentity: 'NOCT V12 — Fusão LUNA+NOCT (Cérebro Real)',
+    aiIdentity: 'Ødominio — Fusão LUNA+Ødominio (Cérebro Real)',
     issuedAt,
     instanceUrl,
     key88Verified,

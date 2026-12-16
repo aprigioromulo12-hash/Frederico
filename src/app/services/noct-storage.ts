@@ -181,7 +181,7 @@ export class NoctStorage {
     const stamp = `${now.toISOString().slice(0, 10)}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `noct_00_48_memoria_${mode}_${stamp}.json`;
+    anchor.download = `odominio_00_48_memoria_${mode}_${stamp}.json`;
     anchor.click();
     URL.revokeObjectURL(url);
   }

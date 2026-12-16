@@ -20,7 +20,7 @@ test('buildZeroDepsStandaloneHtml has zero external CDN dependencies, zero key i
   });
 
   const html = buildZeroDepsStandaloneHtml({
-    appName: 'NOCT V12',
+    appName: 'Ødominio',
     serverOrigin: 'https://example.run.app',
     ownerName: 'Faixa',
     ownerEmail: 'sasamariaoliveira4@gmail.com',
@@ -34,7 +34,7 @@ test('buildZeroDepsStandaloneHtml has zero external CDN dependencies, zero key i
   // Zero password / API key inputs
   assert.equal(/type="password"|GEMINI_API_KEY|FAL_KEY/i.test(html), false);
   // Embedded interactive terminal + certificate + WebCrypto verification
-  assert.match(html, /NOCT-SH/);
+  assert.match(html, /Ødominio-SH/);
   assert.match(html, /crypto\.subtle\.verify/);
   assert.match(html, new RegExp(cert.certificateId));
 
@@ -89,18 +89,18 @@ test('buildZeroDepsServerEntries produces valid ZIP with zero npm dependencies',
     standaloneHtml: html,
     certificate: cert,
     certificateHtml: buildPrintableCertificateHtml(cert),
-    manifestJson: '{"name":"NOCT V12"}',
+    manifestJson: '{"name":"Ødominio"}',
     serviceWorkerJs: '// sw',
     icons: [{name: 'icon.svg', data: Buffer.from('<svg></svg>')}],
   });
 
   const paths = entries.map((e) => e.path);
-  assert.ok(paths.includes('noct-v12-zero-deps/package.json'));
-  assert.ok(paths.includes('noct-v12-zero-deps/server.mjs'));
-  assert.ok(paths.includes('noct-v12-zero-deps/public/index.html'));
-  assert.ok(paths.includes('noct-v12-zero-deps/CERTIFICADO-PROPRIEDADE.json'));
+  assert.ok(paths.includes('odominio-zero-deps/package.json'));
+  assert.ok(paths.includes('odominio-zero-deps/server.mjs'));
+  assert.ok(paths.includes('odominio-zero-deps/public/index.html'));
+  assert.ok(paths.includes('odominio-zero-deps/CERTIFICADO-PROPRIEDADE.json'));
 
-  const pkgEntry = entries.find((e) => e.path === 'noct-v12-zero-deps/package.json');
+  const pkgEntry = entries.find((e) => e.path === 'odominio-zero-deps/package.json');
   assert.ok(pkgEntry);
   const pkg = JSON.parse(Buffer.from(pkgEntry.data).toString('utf-8')) as {
     dependencies: Record<string, string>;

@@ -178,7 +178,7 @@ import {
               <div class="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
                 <a
                   [href]="downloadHtmlUrl()"
-                  download="certificado-propriedade-noct-v12.html"
+                  download="certificado-propriedade-odominio.html"
                   class="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#00ff66] px-3 py-2 text-xs font-bold text-[#05080a] hover:bg-[#33ff85] whitespace-nowrap"
                 >
                   <mat-icon class="!text-[16px] !w-4 !h-4 leading-none">picture_as_pdf</mat-icon>
@@ -187,7 +187,7 @@ import {
 
                 <a
                   [href]="downloadJsonUrl()"
-                  download="certificado-propriedade-noct-v12.json"
+                  download="certificado-propriedade-odominio.json"
                   class="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#ff007f]/60 bg-[#ff007f]/15 px-3 py-2 text-xs font-semibold text-[#ff70b8] hover:bg-[#ff007f]/25 whitespace-nowrap"
                 >
                   <mat-icon class="!text-[16px] !w-4 !h-4 leading-none">code</mat-icon>

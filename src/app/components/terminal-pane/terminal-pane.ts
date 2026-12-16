@@ -64,7 +64,7 @@ export type TerminalSubTab = 'shell' | 'mesh' | 'control';
   template: `
     <section
       class="flex h-full min-h-0 min-w-0 w-full flex-col overflow-hidden rounded border border-[#00ff66]/45 bg-[#070a0e] font-mono-tech"
-      aria-label="Janela de Terminal Funcional NOCT-SH 00_48"
+      aria-label="Janela de Terminal Funcional Ødominio-SH 00_48"
     >
       <!-- Utilitarian Header Bar -->
       <div
@@ -72,7 +72,7 @@ export type TerminalSubTab = 'shell' | 'mesh' | 'control';
       >
         <div class="flex items-center gap-2 text-xs min-w-0">
           <mat-icon class="!text-[16px] !w-4 !h-4 text-[#00ff66] shrink-0">terminal</mat-icon>
-          <span class="font-bold text-[#00ff66] truncate">NOCT-SH // 00_48</span>
+          <span class="font-bold text-[#00ff66] truncate">Ødominio-SH // 00_48</span>
           <span class="text-[11px] text-[#7da58d] whitespace-nowrap">
             · {{ pwa.isOnline() ? 'CONECTADO' : 'OFFLINE LOCAL' }}
           </span>
@@ -187,7 +187,7 @@ export type TerminalSubTab = 'shell' | 'mesh' | 'control';
           @if (running()) {
             <div class="inline-flex items-center gap-1.5 text-[#00ff66]">
               <mat-icon class="!text-[14px] !w-3.5 !h-3.5">hourglass_top</mat-icon>
-              <span>Executando no núcleo NOCT...</span>
+              <span>Executando no núcleo Ødominio...</span>
             </div>
           }
         </div>
@@ -296,7 +296,7 @@ export type TerminalSubTab = 'shell' | 'mesh' | 'control';
                     class="rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase shrink-0"
                     [class]="nodeBadgeClass(node.status)"
                   >
-                    {{ node.status || 'standby' }}
+                    {{ node.status || 'offline' }}
                   </span>
                 </div>
                 <div class="text-[10px] text-[#7da58d]">{{ node.role }}</div>
@@ -416,7 +416,7 @@ export type TerminalSubTab = 'shell' | 'mesh' | 'control';
                     formControlName="requireOnlineCheck"
                     class="h-3.5 w-3.5 accent-[#00ff66]"
                   />
-                  <span>Validar se cada IA está online antes de enviar (desmarcar usa Ponte Standby)</span>
+                  <span>Enviar apenas para nós confirmados como online no ping (desmarcar tenta todos os nós ativos)</span>
                 </label>
 
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -780,7 +780,7 @@ export type TerminalSubTab = 'shell' | 'mesh' | 'control';
         </div>
       }
 
-      <!-- TAB 3: CONTROLE TOTAL IA + BASES OFFLINE + MIGRAÇÃO LOCAL -->
+      <!-- TAB 3: CONTROLE TOTAL IA + BASES OFFLINE -->
       @if (activeSubTab() === 'control') {
         <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-3.5 text-xs">
           <!-- Locked Checkpoint 00_48 Banner -->
@@ -1043,133 +1043,11 @@ export type TerminalSubTab = 'shell' | 'mesh' | 'control';
             }
           </div>
 
-          <!-- Isolated Local Environment & Context Injection Migration -->
-          <form
-            [formGroup]="migrationForm"
-            (ngSubmit)="downloadMigrationZip()"
-            class="rounded border border-[#ffaa00]/50 bg-[#0d131a] p-3 space-y-2.5"
-          >
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1a2c22] pb-2">
-              <div class="font-bold text-[#ffaa00]">
-                AMBIENTE LOCAL ISOLADO · INTEGRIDADE & INJEÇÃO (THOMAS/REAL)
-              </div>
-              @if (integrityInfo(); as integ) {
-                <span
-                  class="rounded border px-2 py-0.5 text-[10px] font-bold"
-                  [class]="integ.valid ? 'border-[#00ff66]/50 bg-[#00ff66]/10 text-[#00ff66]' : 'border-[#ff007f]/50 bg-[#ff007f]/10 text-[#ff70b8]'"
-                >
-                  {{ integ.valid ? 'SHA-256 ÍNTEGRO' : 'ERRO DE INTEGRIDADE' }} · {{ integ.combinedSha256 }}
-                </span>
-              }
-            </div>
-
-            <div class="text-[11px] text-[#7da58d]">
-              Alocação de recursos para motor híbrido offline (<strong class="text-[#e0f8e9]">thomas-real-hybrid-v1</strong>), verificação criptográfica SHA-256 e sincronização da Memória Viva em latência zero.
-            </div>
-
-            @if (integrityInfo(); as integ) {
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded border border-[#1a2c22] bg-[#070a0e] p-2 text-[10px]">
-                <div>
-                  <span class="text-[#7da58d]">Thomas SHA:</span>
-                  <strong class="ml-1 text-[#00e5ff]">{{ integ.thomasSha256 }}</strong>
-                  <span class="text-[#7da58d]">({{ integ.thomasCount }})</span>
-                </div>
-                <div>
-                  <span class="text-[#7da58d]">Real SHA:</span>
-                  <strong class="ml-1 text-[#00ff66]">{{ integ.realSha256 }}</strong>
-                  <span class="text-[#7da58d]">({{ integ.realCount }})</span>
-                </div>
-                <div>
-                  <span class="text-[#7da58d]">Memória Sync:</span>
-                  <strong class="ml-1 text-[#ffaa00]">{{ envInfo()?.syncedLiveMemoryCount ?? 0 }}/{{ memory().length }}</strong>
-                </div>
-              </div>
-            }
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div class="sm:col-span-2">
-                <label for="mig-target-dir" class="block text-[10px] text-[#88b398] mb-1">
-                  Diretório de Destino Isolado
-                </label>
-                <input
-                  id="mig-target-dir"
-                  type="text"
-                  formControlName="targetDir"
-                  placeholder="Ex: ~/noct-00_48-local ou /opt/noct-00_48"
-                  class="w-full rounded border border-[#1a2c22] bg-[#070a0e] px-2.5 py-1.5 text-xs text-[#e0f8e9] focus:border-[#ffaa00] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label for="mig-ram-pool" class="block text-[10px] text-[#88b398] mb-1">
-                  Pool RAM Motor (128–8192 MB)
-                </label>
-                <input
-                  id="mig-ram-pool"
-                  type="number"
-                  min="128"
-                  max="8192"
-                  step="128"
-                  formControlName="memoryPoolMb"
-                  class="w-full rounded border border-[#1a2c22] bg-[#070a0e] px-2.5 py-1.5 text-xs text-[#ffaa00] focus:border-[#ffaa00] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div class="flex flex-wrap gap-4 text-[11px] text-[#e0f8e9]">
-              <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" formControlName="isolatedMode" class="h-3.5 w-3.5 accent-[#ffaa00]" />
-                <span>Ambiente Local Isolado</span>
-              </label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" formControlName="zeroLatencyCacheEnabled" class="h-3.5 w-3.5 accent-[#00e5ff]" />
-                <span>Cache Latência Zero</span>
-              </label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" formControlName="liveMemorySyncEnabled" class="h-3.5 w-3.5 accent-[#00ff66]" />
-                <span>Sync Memória Viva</span>
-              </label>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 pt-1">
-              <button
-                type="button"
-                (click)="saveIsolatedEnvironment()"
-                class="inline-flex items-center gap-1 rounded border border-[#00ff66]/50 bg-[#00ff66]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#00ff66] hover:bg-[#00ff66]/20 cursor-pointer"
-              >
-                <mat-icon class="!text-[14px] !w-3.5 !h-3.5 leading-none">memory</mat-icon>
-                <span>Aplicar Alocação</span>
-              </button>
-              <button
-                type="button"
-                (click)="verifyBasesIntegrityNow()"
-                class="inline-flex items-center gap-1 rounded border border-[#00e5ff]/50 bg-[#00e5ff]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#00e5ff] hover:bg-[#00e5ff]/20 cursor-pointer"
-              >
-                <mat-icon class="!text-[14px] !w-3.5 !h-3.5 leading-none">verified_user</mat-icon>
-                <span>Verificar SHA-256</span>
-              </button>
-              <button
-                type="button"
-                (click)="syncLiveMemoryNow()"
-                class="inline-flex items-center gap-1 rounded border border-[#1a2c22] bg-[#070a0e] px-2.5 py-1.5 text-[11px] text-[#e0f8e9] hover:border-[#00ff66]/50 cursor-pointer"
-              >
-                <mat-icon class="!text-[14px] !w-3.5 !h-3.5 leading-none">cloud_sync</mat-icon>
-                <span>Sincronizar Memória Viva</span>
-              </button>
-              <button
-                type="submit"
-                class="ml-auto inline-flex items-center justify-center gap-1.5 rounded bg-[#ffaa00] px-3.5 py-1.5 text-xs font-bold text-[#05080a] hover:opacity-90 cursor-pointer shrink-0"
-              >
-                <mat-icon class="!text-[15px] !w-4 !h-4 leading-none">folder_zip</mat-icon>
-                <span>Baixar Pacote Isolado</span>
-              </button>
-            </div>
-          </form>
-
           <!-- Prompt de Ativação Local -->
           <div class="rounded border border-[#00ff66]/45 bg-[#0d131a] p-3 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1a2c22] pb-2">
               <div class="font-bold text-[#00ff66]">
-                PROMPT PARA ATIVAÇÃO LOCAL (NOCT 00_48)
+                PROMPT PARA ATIVAÇÃO LOCAL (Ødominio 00_48)
               </div>
               <button
                 type="button"
@@ -1183,7 +1061,7 @@ export type TerminalSubTab = 'shell' | 'mesh' | 'control';
               </button>
             </div>
             <p class="text-[11px] text-[#7da58d]">
-              Cole este prompt no Ollama, LM Studio ou Peer Local para ativar o NOCT 00_48 com raciocínio profundo, integridade e equilíbrio:
+              Cole este prompt no Ollama, LM Studio ou Peer Local para ativar o Ødominio 00_48 com raciocínio profundo, integridade e equilíbrio:
             </p>
             <pre class="max-h-56 overflow-y-auto rounded border border-[#1a2c22] bg-[#070a0e] p-2.5 text-[11px] leading-relaxed text-[#e0f8e9] whitespace-pre-wrap select-all">{{ localActivationPrompt }}</pre>
           </div>
@@ -1229,8 +1107,6 @@ export class TerminalPane implements OnInit, OnDestroy {
     'prompt ligacao',
     'codigo acode',
     'status',
-    'env status',
-    'verify db',
     'ws status',
     'buffer',
     'base thomas',
@@ -1248,7 +1124,7 @@ export class TerminalPane implements OnInit, OnDestroy {
     {
       id: 'boot_1',
       kind: 'ok',
-      text: 'NOCT-SH v12.00_48 :: Terminal Funcional · Identidade 00_40 · Direto, Rio de Janeiro, Sem IA.',
+      text: 'Ødominio-SH v00_48 :: Terminal Funcional · Identidade 00_40 · Direto, Rio de Janeiro, Sem IA.',
     },
     {
       id: 'boot_2',
@@ -1303,19 +1179,13 @@ export class TerminalPane implements OnInit, OnDestroy {
     return MESH_LINK_PROMPT;
   });
 
-  // Offline Bases ('Thomas' & 'Real') + Isolated Environment signals
+  // Offline Bases ('Thomas' & 'Real') signals
   protected readonly offlineBases = signal<OfflineContextState | null>(null);
   protected readonly thomasCount = computed(
     () => this.offlineBases()?.bases.Thomas.length ?? 0,
   );
   protected readonly realCount = computed(
     () => this.offlineBases()?.bases.Real.length ?? 0,
-  );
-  protected readonly integrityInfo = computed(
-    () => this.offlineBases()?.integrity ?? null,
-  );
-  protected readonly envInfo = computed(
-    () => this.offlineBases()?.environment ?? null,
   );
   protected readonly offlineRecordsList = computed<OfflineContextRecord[]>(() => {
     const st = this.offlineBases();
@@ -1334,7 +1204,7 @@ export class TerminalPane implements OnInit, OnDestroy {
 
   protected readonly alignForm = new FormGroup({
     objective: new FormControl<string>(
-      'Sincronizar progresso do projeto NOCT V12 entre os 3 nós',
+      'Sincronizar progresso do projeto Ødominio entre os 3 nós',
       {nonNullable: true},
     ),
   });
@@ -1359,14 +1229,6 @@ export class TerminalPane implements OnInit, OnDestroy {
     base: new FormControl<OfflineContextBaseId>('Thomas', {nonNullable: true}),
     key: new FormControl<string>('', {nonNullable: true}),
     content: new FormControl<string>('', {nonNullable: true}),
-  });
-
-  protected readonly migrationForm = new FormGroup({
-    targetDir: new FormControl<string>('~/noct-00_48-local', {nonNullable: true}),
-    memoryPoolMb: new FormControl<number>(512, {nonNullable: true}),
-    isolatedMode: new FormControl<boolean>(true, {nonNullable: true}),
-    zeroLatencyCacheEnabled: new FormControl<boolean>(true, {nonNullable: true}),
-    liveMemorySyncEnabled: new FormControl<boolean>(true, {nonNullable: true}),
   });
 
   protected readonly ledgerForm = new FormGroup({
@@ -1416,7 +1278,7 @@ export class TerminalPane implements OnInit, OnDestroy {
     const clean = (this.config().personaName || 'faixa')
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, '');
-    return `${clean || 'faixa'}@noct-v12:~/00_48$`;
+    return `${clean || 'faixa'}@odominio:~/00_48$`;
   });
 
   constructor() {
@@ -1516,7 +1378,7 @@ export class TerminalPane implements OnInit, OnDestroy {
 
     this.wsStatus.set('connecting');
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${proto}//${window.location.host}/api/mesh/ws?nodeId=hub-ui&nodeLabel=Console+NOCT&kind=hub&silent=1`;
+    const wsUrl = `${proto}//${window.location.host}/api/mesh/ws?nodeId=hub-ui&nodeLabel=Console+Odominio&kind=hub&silent=1`;
 
     try {
       const ws = new WebSocket(wsUrl);
@@ -1651,71 +1513,9 @@ export class TerminalPane implements OnInit, OnDestroy {
     try {
       const state = await this.api.fetchOfflineBases();
       this.offlineBases.set(state);
-      if (state.environment) {
-        this.migrationForm.patchValue(
-          {
-            targetDir: state.environment.targetDirectory || '~/noct-00_48-local',
-            memoryPoolMb: state.environment.memoryPoolMb || 512,
-            isolatedMode: state.environment.isolatedMode,
-            zeroLatencyCacheEnabled: state.environment.zeroLatencyCacheEnabled,
-            liveMemorySyncEnabled: state.environment.liveMemorySyncEnabled,
-          },
-          {emitEvent: false},
-        );
-      }
     } catch {
       const cached = this.storage.loadOfflineBases();
       if (cached) this.offlineBases.set(cached);
-    }
-  }
-
-  protected async saveIsolatedEnvironment(): Promise<void> {
-    const raw = this.migrationForm.getRawValue();
-    try {
-      const state = await this.api.updateIsolatedEnvironment({
-        targetDirectory: raw.targetDir.trim() || '~/noct-00_48-local',
-        memoryPoolMb: Number(raw.memoryPoolMb) || 512,
-        isolatedMode: Boolean(raw.isolatedMode),
-        zeroLatencyCacheEnabled: Boolean(raw.zeroLatencyCacheEnabled),
-        liveMemorySyncEnabled: Boolean(raw.liveMemorySyncEnabled),
-      });
-      this.offlineBases.set(state);
-      const env = state.environment;
-      this.controlSavedMsg.set(
-        `Ambiente isolado atualizado: ${env?.memoryPoolMb ?? 512}MB RAM | dir=${env?.targetDirectory ?? '~/noct-00_48-local'} | protocolo=${env?.contextInjectionProtocol ?? 'thomas-real-hybrid-v1'}.`,
-      );
-    } catch (err) {
-      this.controlSavedMsg.set(
-        err instanceof Error ? err.message : 'Erro ao configurar ambiente isolado.',
-      );
-    }
-  }
-
-  protected async verifyBasesIntegrityNow(): Promise<void> {
-    try {
-      const res = await this.api.verifyOfflineIntegrity();
-      this.offlineBases.set(res.state);
-      this.controlSavedMsg.set(
-        `Integridade ${res.integrity.valid ? 'OK' : 'COM FALHA'} · SHA ${res.integrity.combinedSha256} (Thomas ${res.integrity.thomasCount} / Real ${res.integrity.realCount}).`,
-      );
-    } catch (err) {
-      this.controlSavedMsg.set(
-        err instanceof Error ? err.message : 'Erro ao verificar integridade.',
-      );
-    }
-  }
-
-  protected async syncLiveMemoryNow(): Promise<void> {
-    try {
-      const res = await this.api.syncLiveMemory(this.memory());
-      this.offlineBases.set(res.state);
-      this.controlSavedMsg.set(
-        `Memória Viva sincronizada no motor isolado: ${res.syncedCount} registros · SHA ${res.integrity.combinedSha256}.`,
-      );
-    } catch (err) {
-      this.controlSavedMsg.set(
-        err instanceof Error ? err.message : 'Erro ao sincronizar Memória Viva.',
-      );
     }
   }
 
@@ -1748,26 +1548,6 @@ export class TerminalPane implements OnInit, OnDestroy {
     } catch (err) {
       this.controlSavedMsg.set(err instanceof Error ? err.message : 'Erro ao remover registro.');
     }
-  }
-
-  protected downloadMigrationZip(): void {
-    if (!this.isBrowser) return;
-    const raw = this.migrationForm.getRawValue();
-    const targetDir = raw.targetDir.trim() || '~/noct-00_48-local';
-    const memoryPoolMb = Math.min(8192, Math.max(128, Math.round(Number(raw.memoryPoolMb) || 512)));
-    const ownerName = this.config().personaName || 'Faixa';
-    const qs = new URLSearchParams({
-      targetDir,
-      ownerName,
-      ownerEmail: 'sasamariaoliveira4@gmail.com',
-      memoryPoolMb: String(memoryPoolMb),
-      isolatedMode: raw.isolatedMode ? 'true' : 'false',
-    });
-    const anchor = document.createElement('a');
-    anchor.href = `/api/download/local-migration?${qs.toString()}`;
-    anchor.download = 'noct-00_48-local-migration.zip';
-    anchor.click();
-    this.controlSavedMsg.set(`Pacote de migração isolado (${memoryPoolMb}MB) gerado para: ${targetDir}`);
   }
 
   private applyLedgerToUi(ledger: MeshProgressLedger): void {
@@ -2092,7 +1872,7 @@ export class TerminalPane implements OnInit, OnDestroy {
       this.push(
         'ok',
         [
-          '=== COMANDOS DO TERMINAL NOCT-SH (00_48) ===',
+          '=== COMANDOS DO TERMINAL Ødominio-SH (00_48) ===',
           '• help                 Lista comandos do terminal',
           '• cycle [obj]          Roda ciclo Coordenador→IA1→IA2→IA3 (Auto-Stop 10)',
           '• cycle stop / reset   Para ciclo ativo ou zera contador (0/10)',
@@ -2101,11 +1881,8 @@ export class TerminalPane implements OnInit, OnDestroy {
           '• prompt ligacao       Exibe o Prompt de Ligação das 3 IAs',
           '• codigo acode         Exibe o código completo para rodar no Acode (Android)',
           '• status               Estado do servidor, controle IA, PWA e Modo 3s',
-          '• env status           Alocação de ambiente local isolado (Thomas/Real)',
-          '• verify db            Checagem de integridade SHA-256 das bases offline',
-          '• sync mem             Sincroniza Memória Viva para o motor local isolado',
           '• keys                 Abre Manutenção de Chaves & Nós (Secrets + 3 IAs)',
-          '• ctrl                 Abre aba Controle IA, Bases Thomas/Real e Migração',
+          '• ctrl                 Abre aba Controle IA e Bases Thomas/Real',
           '• ws status            Estado da escuta WebSocket (/api/mesh/ws) e peers',
           '• buffer               Exibe mensagens cruzadas recentes no buffer',
           '• base <termo>         Consulta offline latência zero (Thomas + Real)',
@@ -2118,7 +1895,7 @@ export class TerminalPane implements OnInit, OnDestroy {
           '• mem stats / clear    Resumo ou limpeza da Memória Viva local',
           '• backup / download    Exporta backup JSON ou abre downloads mobile',
           '• clear                Limpa a tela do terminal',
-          '• !<comando> / texto   Consulta o núcleo NOCT V12 com parâmetros ativos',
+          '• !<comando> / texto   Consulta o núcleo Ødominio com parâmetros ativos',
         ].join('\n'),
       );
       return;
@@ -2127,7 +1904,7 @@ export class TerminalPane implements OnInit, OnDestroy {
     if (low === 'prompt local' || low === 'prompt-local') {
       this.push(
         'ok',
-        `${LOCAL_ACTIVATION_PROMPT}\n\n(Dica: abra a aba [Controle IA] acima para copiar com 1 clique ou baixe o pacote isolado.)`,
+        `${LOCAL_ACTIVATION_PROMPT}\n\n(Dica: abra a aba [Controle IA] acima para copiar com 1 clique.)`,
       );
       return;
     }
@@ -2215,64 +1992,6 @@ export class TerminalPane implements OnInit, OnDestroy {
         );
       } finally {
         this.running.set(false);
-      }
-      return;
-    }
-
-    if (low === 'env status') {
-      await this.syncOfflineBasesNow();
-      const env = this.envInfo();
-      const integ = this.integrityInfo();
-      this.push(
-        'ok',
-        [
-          `ARQUITETURA   : Híbrida Thomas/Real · ${env?.contextInjectionProtocol ?? 'thomas-real-hybrid-v1'}`,
-          `MODO ISOLADO  : ${env?.isolatedMode !== false ? 'ATIVO (Local Isolado)' : 'HÍBRIDO REDE'}`,
-          `DIRETÓRIO     : ${env?.targetDirectory ?? '~/noct-00_48-local'}`,
-          `ALOCAÇÃO RAM  : ${env?.memoryPoolMb ?? 512} MB (cache latência zero: ${env?.zeroLatencyCacheEnabled !== false ? 'ON' : 'OFF'})`,
-          `MEMÓRIA SYNC  : ${env?.syncedLiveMemoryCount ?? 0}/${this.memory().length} registros`,
-          `SHA COMBINADO : ${integ?.combinedSha256 ?? 'pendente'} (${integ?.valid ? 'ÍNTEGRO' : 'VERIFICAR'})`,
-        ].join('\n'),
-      );
-      return;
-    }
-
-    if (low === 'verify db') {
-      try {
-        const res = await this.api.verifyOfflineIntegrity();
-        this.offlineBases.set(res.state);
-        this.push(
-          res.integrity.valid ? 'ok' : 'err',
-          [
-            `INTEGRIDADE BASES THOMAS/REAL :: ${res.integrity.valid ? 'ÍNTEGRA (OK)' : 'CORROMPIDA'}`,
-            `Base Thomas (${res.integrity.thomasCount}) : SHA-256 ${res.integrity.thomasSha256}`,
-            `Base Real   (${res.integrity.realCount}) : SHA-256 ${res.integrity.realSha256}`,
-            `SHA Combinado   : ${res.integrity.combinedSha256}`,
-            `Verificado em   : ${res.integrity.verifiedAt}`,
-          ].join('\n'),
-        );
-      } catch (err) {
-        this.push(
-          'err',
-          err instanceof Error ? err.message : 'Falha na checagem SHA-256.',
-        );
-      }
-      return;
-    }
-
-    if (low === 'sync mem') {
-      try {
-        const res = await this.api.syncLiveMemory(this.memory());
-        this.offlineBases.set(res.state);
-        this.push(
-          'ok',
-          `Memória Viva sincronizada no motor local isolado: ${res.syncedCount} registro(s) · SHA ${res.integrity.combinedSha256}`,
-        );
-      } catch (err) {
-        this.push(
-          'err',
-          err instanceof Error ? err.message : 'Erro ao sincronizar memória viva.',
-        );
       }
       return;
     }
@@ -2408,7 +2127,7 @@ export class TerminalPane implements OnInit, OnDestroy {
         this.applyLedgerToUi(state.ledger);
         const lines = state.nodes.map(
           (n) =>
-            `• ${n.label} [${(n.status || 'standby').toUpperCase()}] :: ${n.endpointUrl || 'interno'} (${n.model})`,
+            `• ${n.label} [${(n.status || 'offline').toUpperCase()}] :: ${n.endpointUrl || 'interno'} (${n.model})`,
         );
         lines.push(`WS /api/mesh/ws : ${state.connectedPeers.length} peer(s) | buffer ${state.crossBuffer.length} msg(s)`);
         lines.push(
@@ -2484,7 +2203,7 @@ export class TerminalPane implements OnInit, OnDestroy {
       const lunaCount = mem.filter((m) => m.role === 'luna').length;
       this.push(
         'info',
-        `Memória Viva: ${mem.length}/500 registros (Operador: ${faixaCount} | NOCT: ${lunaCount})`,
+        `Memória Viva: ${mem.length}/500 registros (Operador: ${faixaCount} | Ødominio: ${lunaCount})`,
       );
       return;
     }
@@ -2599,18 +2318,15 @@ export class TerminalPane implements OnInit, OnDestroy {
         aiControl: cfg.aiControl,
       });
 
-      const injMeta = res.contextInjection
-        ? ` · inj ${res.contextInjection.basesHitCount}h/${res.contextInjection.latencyMs}ms · sha ${res.contextInjection.integritySha256}`
-        : '';
       this.push(
         'info',
         res.answer,
-        `[${res.model} · ${res.keySlot ?? 'standard'}${res.fallback ? ' · transferência 3s' : ''} · ${res.latencyMs ?? 0}ms${injMeta}]`,
+        `[${res.model} · ${res.keySlot ?? 'standard'}${res.fallback ? ' · transferência 3s' : ''} · ${res.latencyMs ?? 0}ms]`,
       );
     } catch (err) {
       this.push(
         'err',
-        err instanceof Error ? err.message : 'Erro ao executar no núcleo NOCT.',
+        err instanceof Error ? err.message : 'Erro ao executar no núcleo Ødominio.',
       );
     } finally {
       this.running.set(false);

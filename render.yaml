@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: noct-v12-luma
+    name: odominio-luma
     runtime: node
     region: ohio
     plan: free

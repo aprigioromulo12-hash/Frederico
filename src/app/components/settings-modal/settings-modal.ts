@@ -42,7 +42,7 @@ import {ApiTelemetryCharts} from '../api-telemetry-charts/api-telemetry-charts';
           <div class="flex items-center gap-2 text-[#00ff66]">
             <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">settings</mat-icon>
             <h2 id="settings-modal-title" class="font-display text-base font-semibold">
-              Configurações do NOCT V12
+              Configurações do Ødominio
             </h2>
           </div>
           <button
@@ -177,14 +177,6 @@ import {ApiTelemetryCharts} from '../api-telemetry-charts/api-telemetry-charts';
                 >
                   <mat-icon class="!text-[14px] !w-3.5 !h-3.5 leading-none">vpn_key</mat-icon>
                   <span>Manutenção de Chaves &amp; Nós (3 IAs)</span>
-                </button>
-                <button
-                  type="button"
-                  (click)="openApisVisual.emit()"
-                  class="inline-flex items-center gap-1.5 rounded border border-[#00e5ff]/55 bg-[#00e5ff]/10 px-2.5 py-1 text-[11px] font-semibold text-[#00e5ff] hover:bg-[#00e5ff]/20 cursor-pointer"
-                >
-                  <mat-icon class="!text-[14px] !w-3.5 !h-3.5 leading-none">hub</mat-icon>
-                  <span>Ver Minhas APIs Visualmente (fal.ai / Gemini)</span>
                 </button>
               </div>
               @if (key88StatusMsg()) {
@@ -363,7 +355,6 @@ export class SettingsModal implements OnInit {
   readonly config = input.required<NoctConfig>();
   readonly saveConfig = output<NoctConfig>();
   readonly openPwaInstall = output<void>();
-  readonly openApisVisual = output<void>();
   readonly openKeysMaintenance = output<void>();
   readonly closeModal = output<void>();
 
@@ -436,7 +427,7 @@ export class SettingsModal implements OnInit {
     this.testingVoice.set(true);
     try {
       await this.audio.speakPersona(
-        'E aí, meu faixa! Aqui é NOCT direto do Recife, pronto pra resolver na hora, visse!',
+        'E aí, meu faixa! Aqui é Ødominio direto do Recife, pronto pra resolver na hora, visse!',
         val.voiceStyle || DEFAULT_VOICE_STYLE,
         val.liveVoice,
         val.specialKey88Mode,

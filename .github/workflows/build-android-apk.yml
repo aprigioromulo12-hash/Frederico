@@ -41,7 +41,7 @@ jobs:
         run: |
           npm install --global npm@11
           npm install --ignore-scripts --no-audit --no-fund --package-lock=false
-          npm run dev > "$RUNNER_TEMP/noct-dev.log" 2>&1 &
+          npm run dev > "$RUNNER_TEMP/odominio-dev.log" 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 60); do
@@ -51,15 +51,15 @@ jobs:
             sleep 2
           done
           curl --fail --show-error http://127.0.0.1:3000/api/download/android-app \
-            --output "$RUNNER_TEMP/noct-android-project.zip"
-          unzip -q "$RUNNER_TEMP/noct-android-project.zip" -d "$RUNNER_TEMP/android-project"
+            --output "$RUNNER_TEMP/odominio-android-project.zip"
+          unzip -q "$RUNNER_TEMP/odominio-android-project.zip" -d "$RUNNER_TEMP/android-project"
 
       - name: Build debug APK
-        working-directory: ${{ runner.temp }}/android-project/noct-v12-android-app
+        working-directory: ${{ runner.temp }}/android-project/odominio-android-app
         run: gradle --no-daemon assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
-          name: noct-v12-debug-apk
-          path: ${{ runner.temp }}/android-project/noct-v12-android-app/app/build/outputs/apk/debug/app-debug.apk
+          name: odominio-debug-apk
+          path: ${{ runner.temp }}/android-project/odominio-android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

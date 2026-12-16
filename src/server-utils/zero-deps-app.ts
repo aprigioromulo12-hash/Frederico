@@ -24,7 +24,7 @@ function safeJsonEmbed(value: unknown): string {
 }
 
 export function buildZeroDepsStandaloneHtml(opts: ZeroDepsAppOptions): string {
-  const appName = (opts.appName || 'NOCT V12').trim() || 'NOCT V12';
+  const appName = (opts.appName || 'Ødominio').trim() || 'Ødominio';
   const ownerName =
     (opts.ownerName || opts.certificate.ownerName || 'Faixa').trim() || 'Faixa';
   const ownerEmail =
@@ -342,8 +342,8 @@ export function buildZeroDepsStandaloneHtml(opts: ZeroDepsAppOptions): string {
   <script>
     const EMBEDDED_CERT = ${safeJsonEmbed(opts.certificate)};
     const INITIAL_CFG = ${safeJsonEmbed(initialConfig)};
-    const CFG_KEY = 'noct_v12_zero_deps_cfg';
-    const MEM_KEY = 'noct_v12_zero_deps_mem';
+    const CFG_KEY = 'odominio_zero_deps_cfg';
+    const MEM_KEY = 'odominio_zero_deps_mem';
 
     let cfg = INITIAL_CFG;
     try {
@@ -359,7 +359,7 @@ export function buildZeroDepsStandaloneHtml(opts: ZeroDepsAppOptions): string {
 
     let activeTab = 'chat';
     let termLines = [
-      { cls: 't-ok', text: 'NOCT-SH 00_48 :: Terminal Local 100% Sem Dependências inicializado.' },
+      { cls: 't-ok', text: 'Ødominio-SH 00_48 :: Terminal Local 100% Sem Dependências inicializado.' },
       { cls: '', text: 'Comandos offline: help | status | cert | verify | mem stats | mem clear | backup | clear | !<prompt>' }
     ];
     let cmdHistory = [];
@@ -392,10 +392,10 @@ export function buildZeroDepsStandaloneHtml(opts: ZeroDepsAppOptions): string {
     }
 
     function syncHeader() {
-      document.getElementById('brandTitle').textContent = cfg.appName || 'NOCT V12';
+      document.getElementById('brandTitle').textContent = cfg.appName || 'Ødominio';
       const netLabel = navigator.onLine ? 'Online' : 'Offline';
       statusMeta.textContent = 'Zero Dependências · ' + netLabel + ' · Memória ' + memory.length + '/500';
-      promptPrefix.textContent = activeTab === 'terminal' ? cleanUserSlug() + '@noct-v12:~/00_48$' : cleanUserSlug() + ':';
+      promptPrefix.textContent = activeTab === 'terminal' ? cleanUserSlug() + '@odominio:~/00_48$' : cleanUserSlug() + ':';
 
       document.getElementById('tabChat').className = activeTab === 'chat' ? 'active-green' : '';
       document.getElementById('tabTerm').className = activeTab === 'terminal' ? 'active-cyan' : '';
@@ -563,7 +563,7 @@ export function buildZeroDepsStandaloneHtml(opts: ZeroDepsAppOptions): string {
         const answer = data.answer || '(sem resposta)';
         addMessage('luna', answer, true, (data.model || 'gemini') + (data.fallback ? ' · 3s paralelo' : ''));
         speakText(answer);
-        if (fromTerminal) pushTerm('t-ok', '[' + (data.model || 'NOCT') + '] ' + answer);
+        if (fromTerminal) pushTerm('t-ok', '[' + (data.model || 'Ødominio') + '] ' + answer);
       } catch (err) {
         const msg = 'Modo local offline ativo (' + (err && err.message ? err.message : String(err)) + ').';
         if (fromTerminal) pushTerm('t-err', msg);
@@ -576,7 +576,7 @@ export function buildZeroDepsStandaloneHtml(opts: ZeroDepsAppOptions): string {
       if (!cmd) return;
       cmdHistory = cmdHistory.slice(-49).concat([cmd]);
       histCursor = -1;
-      pushTerm('t-cmd', cleanUserSlug() + '@noct-v12:~/00_48$ ' + cmd);
+      pushTerm('t-cmd', cleanUserSlug() + '@odominio:~/00_48$ ' + cmd);
 
       const low = cmd.toLowerCase();
       if (low === 'clear' || low === 'cls') {
@@ -636,7 +636,7 @@ export function buildZeroDepsStandaloneHtml(opts: ZeroDepsAppOptions): string {
         return;
       }
       if (low === 'backup' || low === '!backup') {
-        downloadJsonFile('noct_v12_backup_zero_deps.json', { version: 'NOCT-V12-ZERO-DEPS', memory });
+        downloadJsonFile('odominio_backup_zero_deps.json', { version: 'ODOM-ZERO-DEPS', memory });
         pushTerm('t-ok', 'Backup JSON baixado.');
         return;
       }
@@ -659,7 +659,7 @@ export function buildZeroDepsStandaloneHtml(opts: ZeroDepsAppOptions): string {
         return;
       }
       if (text === '!backup') {
-        downloadJsonFile('noct_v12_backup_zero_deps.json', { version: 'NOCT-V12-ZERO-DEPS', memory });
+        downloadJsonFile('odominio_backup_zero_deps.json', { version: 'ODOM-ZERO-DEPS', memory });
         return;
       }
       if (text === '!limpar') {
@@ -756,7 +756,7 @@ export function buildZeroDepsStandaloneHtml(opts: ZeroDepsAppOptions): string {
         btnDl.type = 'button';
         btnDl.className = 'active-green';
         btnDl.textContent = 'Baixar Prova (.json)';
-        btnDl.onclick = () => downloadJsonFile('certificado-noct-v12.json', EMBEDDED_CERT);
+        btnDl.onclick = () => downloadJsonFile('certificado-odominio.json', EMBEDDED_CERT);
 
         const btnPrint = document.createElement('button');
         btnPrint.type = 'button';
@@ -774,7 +774,7 @@ export function buildZeroDepsStandaloneHtml(opts: ZeroDepsAppOptions): string {
         card.className = 'card';
         card.innerHTML =
           '<h2 style="color:var(--green);font-size:15px">Configuração Local e Memória Viva (Zero Dependências)</h2>' +
-          '<p class="meta-inline">Este aplicativo funciona de forma autônoma em um único arquivo HTML, sem bibliotecas externas ou CDNs. Para IA remota online, informe a URL do seu servidor NOCT.</p>';
+          '<p class="meta-inline">Este aplicativo funciona de forma autônoma em um único arquivo HTML, sem bibliotecas externas ou CDNs. Para IA remota online, informe a URL do seu servidor Ødominio.</p>';
 
         const f1 = makeField('Seu Nome / Titular', 'text', cfg.ownerName, v => { cfg.ownerName = v; saveCfg(); });
         const f2 = makeField('URL do Servidor Cérebro (opcional)', 'url', cfg.serverOrigin, v => { cfg.serverOrigin = v.trim(); saveCfg(); });
@@ -786,7 +786,7 @@ export function buildZeroDepsStandaloneHtml(opts: ZeroDepsAppOptions): string {
         bExp.type = 'button';
         bExp.className = 'active-green';
         bExp.textContent = 'Exportar Memória (' + memory.length + ')';
-        bExp.onclick = () => downloadJsonFile('noct_v12_backup_zero_deps.json', { version: 'NOCT-V12-ZERO-DEPS', memory });
+        bExp.onclick = () => downloadJsonFile('odominio_backup_zero_deps.json', { version: 'ODOM-ZERO-DEPS', memory });
 
         const fileIn = document.createElement('input');
         fileIn.type = 'file';
@@ -831,7 +831,7 @@ export function buildZeroDepsStandaloneHtml(opts: ZeroDepsAppOptions): string {
         welcome.style.textAlign = 'center';
         welcome.innerHTML =
           '<h1 style="color:var(--green);font-size:20px">' + escapeText(cfg.appName) + ' — App Completo Sem Dependências</h1>' +
-          '<p class="meta-inline" style="line-height:1.6">Lealdade 00_40 · Titular ' + escapeText(cfg.ownerName) + ' · Terminal NOCT-SH + Certificado ECDSA P-256 embutidos neste arquivo.</p>';
+          '<p class="meta-inline" style="line-height:1.6">Lealdade 00_40 · Titular ' + escapeText(cfg.ownerName) + ' · Terminal Ødominio-SH + Certificado ECDSA P-256 embutidos neste arquivo.</p>';
         const row = document.createElement('div');
         row.style.cssText = 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px';
         const b1 = document.createElement('button');
@@ -843,7 +843,7 @@ export function buildZeroDepsStandaloneHtml(opts: ZeroDepsAppOptions): string {
         const b2 = document.createElement('button');
         b2.type = 'button';
         b2.className = 'active-cyan';
-        b2.textContent = 'Abrir Terminal NOCT-SH';
+        b2.textContent = 'Abrir Terminal Ødominio-SH';
         b2.onclick = () => { activeTab = 'terminal'; syncHeader(); renderMain(); };
 
         const b3 = document.createElement('button');
@@ -901,7 +901,7 @@ export function buildZeroDepsStandaloneHtml(opts: ZeroDepsAppOptions): string {
     document.getElementById('btnKey88').onclick = () => { cfg.key88 = !cfg.key88; saveCfg(); };
     document.getElementById('btn3s').onclick = () => { cfg.fast3s = !cfg.fast3s; saveCfg(); };
     document.getElementById('btnVoice').onclick = () => { cfg.voice = !cfg.voice; saveCfg(); };
-    document.getElementById('btnBackup').onclick = () => downloadJsonFile('noct_v12_backup_zero_deps.json', { version: 'NOCT-V12-ZERO-DEPS', memory });
+    document.getElementById('btnBackup').onclick = () => downloadJsonFile('odominio_backup_zero_deps.json', { version: 'ODOM-ZERO-DEPS', memory });
 
     composerForm.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -948,12 +948,12 @@ export function buildZeroDepsServerEntries(params: {
   serviceWorkerJs?: string;
   icons: {name: string; data: Uint8Array}[];
 }): ZipInputEntry[] {
-  const root = 'noct-v12-zero-deps';
-  const appName = (params.appName || 'NOCT V12').trim() || 'NOCT V12';
+  const root = 'odominio-zero-deps';
+  const appName = (params.appName || 'Ødominio').trim() || 'Ødominio';
 
   const packageJson = JSON.stringify(
     {
-      name: 'noct-v12-zero-deps',
+      name: 'odominio-zero-deps',
       version: '12.0.48',
       private: true,
       type: 'module',
@@ -968,7 +968,7 @@ export function buildZeroDepsServerEntries(params: {
   );
 
   const envExample = [
-    '# NOCT V12 Zero-Dependency Server',
+    '# Ødominio Zero-Dependency Server',
     'PORT=3000',
     'GEMINI_API_KEY=',
     'GEMINI_KEY_8_8=',
@@ -1134,7 +1134,7 @@ const server = createServer(async (req, res) => {
     }
     try {
       const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
-      const systemPrompt = 'Você é NOCT V12 (00_48), IA da família com fidelidade 00_40. Responda em português do Brasil com clareza e honestidade.';
+      const systemPrompt = 'Você é Ødominio (00_48), IA da família com fidelidade 00_40. Responda em português do Brasil com clareza e honestidade.';
       const result = await thinkWith3sFallback(apiKey, models, String(body.prompt || ''), systemPrompt, body.fastFallback !== false);
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(result));
@@ -1172,7 +1172,7 @@ server.listen(PORT, '0.0.0.0', () => {
     '',
     'OPÇÃO 1 (DIRETO NO CELULAR OU PC SEM SERVIDOR):',
     '  Abra public/index.html no navegador do celular ou computador.',
-    '  Inclui Chat, Terminal NOCT-SH, Memória Viva (500 registros) e',
+    '  Inclui Chat, Terminal Ødominio-SH, Memória Viva (500 registros) e',
     '  Verificação Offline do Certificado ECDSA via WebCrypto.',
     '',
     'OPÇÃO 2 (SERVIDOR LOCAL NODE.JS PURO - ZERO DEPENDÊNCIAS):',

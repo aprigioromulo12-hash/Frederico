@@ -32,7 +32,7 @@ import {
             class="font-display text-sm sm:text-base lg:text-lg font-bold tracking-tight text-[#00ff66] whitespace-nowrap shrink-0"
             [style.color]="config().uiLayout.accentColor"
           >
-            NOCT V12
+            Ødominio
           </span>
 
           <button
@@ -102,7 +102,7 @@ import {
             type="button"
             (click)="toggleTerminal.emit()"
             [attr.aria-pressed]="terminalOpen()"
-            aria-label="Alternar entre Chat e Terminal interativo NOCT-SH"
+            aria-label="Alternar entre Chat e Terminal interativo Ødominio-SH"
             class="inline-flex sm:hidden items-center justify-center rounded-md border p-1.5 text-xs transition-colors shrink-0 cursor-pointer min-h-[34px] min-w-[34px]"
             [class]="
               terminalOpen()
@@ -302,7 +302,7 @@ import {
           type="button"
           (click)="toggleTerminal.emit()"
           [attr.aria-pressed]="terminalOpen()"
-          aria-label="Alternar entre Chat e Terminal interativo NOCT-SH"
+          aria-label="Alternar entre Chat e Terminal interativo Ødominio-SH"
           class="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[32px]"
           [class]="
             terminalOpen()
@@ -339,8 +339,8 @@ import {
           <button
             type="button"
             (click)="openPwaInstall.emit()"
-            aria-label="Baixar e instalar NOCT V12 como aplicativo no celular"
-            title="Baixar NOCT V12 no celular (App Mobile / Android APK Kit / WebAPK)"
+            aria-label="Baixar e instalar Ødominio como aplicativo no celular"
+            title="Baixar Ødominio no celular (App Mobile / Android APK Kit / WebAPK)"
             class="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[32px]"
             [class]="
               canNativeInstallPwa()
@@ -366,22 +366,6 @@ import {
           <mat-icon class="!text-[14px] !w-3.5 !h-3.5 leading-none">open_in_new</mat-icon>
           <span>Janela Downloads</span>
         </a>
-
-        <button
-          type="button"
-          (click)="openApisVisual.emit()"
-          aria-label="Ver minhas APIs visualmente (fal.ai e Gemini)"
-          title="Abrir painel visual de APIs fal.ai, Gemini e Key 8.8"
-          class="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[32px]"
-          [class]="
-            serverHealth()?.falConfigured
-              ? 'border-[#00ff66]/60 bg-[#00ff66]/10 text-[#00ff66] hover:bg-[#00ff66]/20'
-              : 'border-[#00e5ff]/55 bg-[#00e5ff]/10 text-[#00e5ff] hover:bg-[#00e5ff]/20'
-          "
-        >
-          <mat-icon class="!text-[14px] !w-3.5 !h-3.5 leading-none">hub</mat-icon>
-          <span>APIs · fal.ai</span>
-        </button>
 
         @if (isSpeaking()) {
           <button
@@ -457,7 +441,6 @@ export class Header {
   readonly openPwaInstall = output<void>();
   readonly toggleTerminal = output<void>();
   readonly openCertificate = output<void>();
-  readonly openApisVisual = output<void>();
   readonly openKeysMaintenance = output<void>();
 
   protected readonly mobileToolsOpen = signal(false);

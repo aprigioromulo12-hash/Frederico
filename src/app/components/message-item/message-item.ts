@@ -102,7 +102,7 @@ import {DEFAULT_VOICE_STYLE} from '../../utils/noct-logic';
             @if (!imageFailed()) {
               <img
                 [src]="msg().imageUrl"
-                alt="Imagem processada pelo NOCT V12"
+                alt="Imagem processada pelo Ødominio"
                 referrerpolicy="no-referrer"
                 (error)="imageFailed.set(true)"
                 class="max-h-80 w-full object-contain block"
@@ -121,7 +121,7 @@ import {DEFAULT_VOICE_STYLE} from '../../utils/noct-logic';
             >
               <a
                 [href]="msg().imageUrl"
-                download="noct_imagem.png"
+                download="odominio_imagem.png"
                 class="inline-flex items-center gap-1 text-[11px] text-[#88b398] hover:text-[#00ff66] transition-colors"
               >
                 <mat-icon class="!text-[14px] !w-3.5 !h-3.5 leading-none">download</mat-icon>
@@ -199,7 +199,7 @@ export class MessageItem {
   protected readonly isFaixa = computed(() => this.msg().role === 'faixa');
 
   protected readonly senderLabel = computed(() => {
-    if (this.isLuna()) return this.msg().model?.startsWith('Luma') ? 'LUMA' : 'NOCT 00_48';
+    if (this.isLuna()) return this.msg().model?.startsWith('Luma') ? 'LUMA' : 'ØDOMINIO 00_48';
     if (this.isFaixa()) return (this.personaName() || 'Faixa').toUpperCase();
     return 'SISTEMA';
   });

@@ -12,7 +12,7 @@ test('portable Android app can request grounded web search and avoids localhost 
 });
 
 test('portable app keeps a hosted server as its default API origin', () => {
-  const html = buildPortableHtmlApp('https://noct.example/');
+  const html = buildPortableHtmlApp('https://odominio.example/');
 
-  assert.match(html, /const DEFAULT_ORIGIN = "https:\/\/noct\.example"/);
+  assert.match(html, /const DEFAULT_ORIGIN = "https:\/\/odominio\.example"/);
 });

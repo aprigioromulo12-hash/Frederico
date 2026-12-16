@@ -208,7 +208,7 @@ import {filterMemory} from '../../utils/noct-logic';
                   : 'text-[#88b398] hover:text-white'
               "
             >
-              NOCT
+              Ødominio
             </button>
           </div>
         </div>
@@ -254,7 +254,7 @@ import {filterMemory} from '../../utils/noct-logic';
                     class="font-bold"
                     [class]="item.role === 'faixa' ? 'text-[#ff70b8]' : 'text-[#00ff66]'"
                   >
-                    {{ item.role === 'luna' ? 'NOCT' : item.role.toUpperCase() }}
+                    {{ item.role === 'luna' ? 'ØDOMINIO' : item.role.toUpperCase() }}
                   </span>
                   <span class="font-mono-tech tabular-nums text-[#88b398]">
                     {{ item.data }}

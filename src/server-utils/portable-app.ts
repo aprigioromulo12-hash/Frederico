@@ -18,7 +18,7 @@ export function buildPortableHtmlApp(
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#070a0e" />
-  <title>NOCT V12 — App Mobile + Terminal + Certificado 00_48</title>
+  <title>Ødominio — App Mobile + Terminal + Certificado 00_48</title>
   <style>
     :root {
       --bg: #070a0e;
@@ -123,7 +123,7 @@ export function buildPortableHtmlApp(
   <div class="app">
     <header>
       <div class="top">
-        <span class="brand">NOCT V12 · 00_48 MOBILE</span>
+        <span class="brand">Ødominio · 00_48 MOBILE</span>
         <span class="meta" id="memMeta">Memória 0/500</span>
       </div>
       <div class="bar">
@@ -139,7 +139,7 @@ export function buildPortableHtmlApp(
       </div>
     </header>
     <div class="srv">
-      <span style="color:var(--green-dim);">Servidor NOCT:</span>
+      <span style="color:var(--green-dim);">Servidor Ødominio:</span>
       <input id="srvUrl" type="url" placeholder="https://..." />
     </div>
     <main id="mainArea"></main>
@@ -151,8 +151,8 @@ export function buildPortableHtmlApp(
   <script>
     const DEFAULT_ORIGIN = ${escapedOrigin};
     const EMBEDDED_CERT = ${embeddedCert};
-    const CFG_KEY = 'noct_portable_cfg_v2';
-    const MEM_KEY = 'noct_portable_mem_v2';
+    const CFG_KEY = 'odominio_portable_cfg_v2';
+    const MEM_KEY = 'odominio_portable_mem_v2';
     let activeTab = 'chat';
     let savedCfg = {};
     try {
@@ -168,7 +168,7 @@ export function buildPortableHtmlApp(
     } catch {}
     if (!Array.isArray(mem)) mem = [];
     let termLines = [
-      { cls: 'term-sys', text: 'NOCT-SH // Terminal Soberano 00_48 inicializado.' },
+      { cls: 'term-sys', text: 'Ødominio-SH // Terminal Soberano 00_48 inicializado.' },
       { cls: 'term-out', text: 'Digite "help", "status", "cert", "mem stats", "backup", "clear" ou qualquer prompt com "!" / modo direto.' }
     ];
 
@@ -192,7 +192,7 @@ export function buildPortableHtmlApp(
       document.getElementById('b3s').className = cfg.fast3s ? 'on-green' : '';
       composerBar.style.display = activeTab === 'cert' ? 'none' : 'flex';
       inputEl.placeholder = activeTab === 'terminal'
-        ? 'faixa@noct-v12:~/00_48$ comando (help, cert, status, !oi)...'
+        ? 'faixa@odominio:~/00_48$ comando (help, cert, status, !oi)...'
         : 'Digite comando ou mensagem (!ajuda)...';
     }
 
@@ -224,8 +224,8 @@ export function buildPortableHtmlApp(
 
       if (activeTab === 'cert') {
         const c = EMBEDDED_CERT || {
-          certificateId: 'NOCT-0048-LOCAL',
-          protocol: 'NOCT-V12-00_48',
+          certificateId: 'ODOM-0048-LOCAL',
+          protocol: 'ODOM-00_48',
           loyaltyPact: '00_40',
           ownerName: 'Faixa',
           ownerEmail: 'sasamariaoliveira4@gmail.com',
@@ -247,7 +247,7 @@ export function buildPortableHtmlApp(
         const btnDl = document.createElement('button');
         btnDl.className = 'on-green';
         btnDl.textContent = 'Baixar Prova Criptográfica (.json)';
-        btnDl.onclick = () => exportJson('certificado-noct-v12.json', c);
+        btnDl.onclick = () => exportJson('certificado-odominio.json', c);
         card.appendChild(btnDl);
         mainEl.appendChild(card);
         return;
@@ -265,7 +265,7 @@ export function buildPortableHtmlApp(
       }
 
       if (mem.length === 0) {
-        mainEl.innerHTML = '<div class="welcome"><h1>NOCT V12 — App Mobile Completo</h1><p>Chat + Terminal Embutido (NOCT-SH) + Certificado de Propriedade 00_48 no seu aparelho. Comandos locais (!ajuda, !backup, !limpar) funcionam 100% offline.</p><button class="on-green" id="bHelpNow">Ver Comandos (!ajuda)</button></div>';
+        mainEl.innerHTML = '<div class="welcome"><h1>Ødominio — App Mobile Completo</h1><p>Chat + Terminal Embutido (Ødominio-SH) + Certificado de Propriedade 00_48 no seu aparelho. Comandos locais (!ajuda, !backup, !limpar) funcionam 100% offline.</p><button class="on-green" id="bHelpNow">Ver Comandos (!ajuda)</button></div>';
         document.getElementById('bHelpNow').onclick = () => sendText('!ajuda');
         return;
       }
@@ -289,7 +289,7 @@ export function buildPortableHtmlApp(
     }
 
     async function runTerminalCommand(cmd) {
-      addTermLine('term-cmd', 'faixa@noct-v12:~/00_48$ ' + cmd);
+      addTermLine('term-cmd', 'faixa@odominio:~/00_48$ ' + cmd);
       const low = cmd.toLowerCase();
       if (low === 'help' || low === '!ajuda') {
         addTermLine('term-sys', 'Comandos: help | status | cert | mem stats | mem clear | backup | clear | !luma | !buscar <tema> | !<prompt IA>');
@@ -297,7 +297,7 @@ export function buildPortableHtmlApp(
       }
       if (low === 'clear') { termLines = []; renderMain(); return; }
       if (low === 'status') {
-        addTermLine('term-sys', 'NOCT V12 ONLINE=' + navigator.onLine + ' · MEM=' + mem.length + '/500 · MODO_3S=' + cfg.fast3s + ' · KEY88=' + cfg.key88);
+        addTermLine('term-sys', 'Ødominio ONLINE=' + navigator.onLine + ' · MEM=' + mem.length + '/500 · MODO_3S=' + cfg.fast3s + ' · KEY88=' + cfg.key88);
         return;
       }
       if (low === 'cert') {
@@ -316,7 +316,7 @@ export function buildPortableHtmlApp(
         return;
       }
       if (low === 'backup') {
-        exportJson('noct_v12_backup.json', {version: 'NOCT-V12-MOBILE', memory: mem});
+        exportJson('odominio_backup.json', {version: 'ODOM-MOBILE', memory: mem});
         addTermLine('term-sys', 'Backup JSON exportado.');
         return;
       }
@@ -394,7 +394,7 @@ export function buildPortableHtmlApp(
         addChatMsg('sistema', 'Comandos: !ajuda | !backup | !limpar | !oi <msg> | !luma | !buscar <tema> | !winvsred <tema> | !key88 <pedido>', false);
         return;
       }
-      if (raw === '!backup') { exportJson('noct_v12_backup.json', {version: 'NOCT-V12-MOBILE', memory: mem}); return; }
+      if (raw === '!backup') { exportJson('odominio_backup.json', {version: 'ODOM-MOBILE', memory: mem}); return; }
       if (raw === '!limpar') { mem = []; saveState(); renderMain(); return; }
       if (!raw.startsWith('!') && !cfg.direct && !cfg.win && !cfg.key88) {
         addChatMsg('sistema', 'Guardado na memória local. Use "!" no início ou ative ⚡ Direto.', false);
@@ -411,7 +411,7 @@ export function buildPortableHtmlApp(
     document.getElementById('bWin').onclick = () => { cfg.win = !cfg.win; saveState(); };
     document.getElementById('bKey88').onclick = () => { cfg.key88 = !cfg.key88; saveState(); };
     document.getElementById('b3s').onclick = () => { cfg.fast3s = !cfg.fast3s; saveState(); };
-    document.getElementById('bExport').onclick = () => exportJson('noct_v12_backup.json', {version:'NOCT-V12-MOBILE', memory: mem});
+    document.getElementById('bExport').onclick = () => exportJson('odominio_backup.json', {version:'ODOM-MOBILE', memory: mem});
     srvInput.onchange = () => { cfg.serverOrigin = srvInput.value.trim(); saveState(); };
     document.getElementById('bSend').onclick = () => sendText();
     inputEl.addEventListener('keydown', (e) => {

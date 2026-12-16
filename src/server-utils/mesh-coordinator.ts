@@ -34,7 +34,7 @@ export interface MeshPersistedState {
   seqCounter: number;
 }
 
-const STATE_FILE = join(tmpdir(), 'noct-v12-mesh-and-keys-state.json');
+const STATE_FILE = join(tmpdir(), 'odominio-mesh-and-keys-state.json');
 
 export function computeLedgerChecksum(
   ledger: Omit<MeshProgressLedger, 'checksum'>,
@@ -54,16 +54,16 @@ export function computeLedgerChecksum(
 
 export function createInitialLedger(): MeshProgressLedger {
   const base: Omit<MeshProgressLedger, 'checksum'> = {
-    project: 'NOCT V12 · Malha 3-IAs (00_48)',
+    project: 'Ødominio · Malha 3-IAs (00_48)',
     version: 1,
     status: 'idle',
     activeObjective: 'Manter progresso em pé sincronizado entre Local, IP e Servidor Remoto.',
     decisions: [
-      'Identidade unificada NOCT V12 (00_48) com pacto 00_40 ativa.',
+      'Identidade unificada Ødominio (00_48) com pacto 00_40 ativa.',
       'Fallback automático Gemini Multimodal habilitado quando provedor externo recusar.',
     ],
     openTasks: [
-      'Configurar IP da IA 2 em Manutenção de Chaves & Nós (ou iniciar noct-mesh-peer.mjs).',
+      'Configurar IP da IA 2 em Manutenção de Chaves & Nós (ou iniciar odominio-mesh-peer.mjs).',
       'Rodar primeiro ciclo "mesh align" para consolidar checkpoint compartilhado.',
     ],
     nextStep: 'Executar "mesh ping" ou "mesh align <objetivo>" na Malha 3-IAs.',
@@ -93,7 +93,7 @@ export function createInitialNodes(): MeshNodeConfig[] {
       model: localModel,
       enabled: true,
       timeoutMs: 4500,
-      status: 'standby',
+      status: 'offline',
     },
     {
       id: 'node-ip',
@@ -101,10 +101,10 @@ export function createInitialNodes(): MeshNodeConfig[] {
       label: 'IA 2 · Subindo IP (LAN / Túnel)',
       role: 'Validação cruzada, redundância e ponte de rede por IP direto',
       endpointUrl: ipUrl,
-      model: 'noct-mesh-peer',
+      model: 'odominio-mesh-peer',
       enabled: Boolean(ipUrl),
       timeoutMs: 6000,
-      status: ipUrl ? 'standby' : 'offline',
+      status: 'offline',
     },
     {
       id: 'node-remote',
@@ -396,7 +396,7 @@ export function appendMeshConversationMessage(input: {
     targetLabel: String(input.targetLabel).slice(0, 80),
     kind: input.kind,
     status: input.status,
-    model: String(input.model || 'noct-mesh').slice(0, 80),
+    model: String(input.model || 'odominio-mesh').slice(0, 80),
     latencyMs: Math.max(0, Math.round(input.latencyMs)),
     message: String(input.message || '').trim().slice(0, 2000),
     timestamp: now.toLocaleTimeString('pt-BR', {
@@ -469,7 +469,7 @@ export function appendCrossBufferMessage(input: {
       `cb_${Date.now()}_${runtimeState.mesh.seqCounter}_${Math.random().toString(36).slice(2, 6)}`,
     seq: runtimeState.mesh.seqCounter,
     nodeId: String(input.nodeId || 'hub').trim().slice(0, 60),
-    nodeLabel: String(input.nodeLabel || 'NOCT Hub').trim().slice(0, 80),
+    nodeLabel: String(input.nodeLabel || 'Ødominio Hub').trim().slice(0, 80),
     kind: input.kind,
     eventType: input.eventType,
     ...(input.objective
@@ -609,10 +609,10 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * NOCT V12 · 00_48 — NÓ DA MALHA 3-IAs (ZERO DEPENDÊNCIAS · HTTP + WEBSOCKET)
+ * Ødominio · 00_48 — NÓ DA MALHA 3-IAs (ZERO DEPENDÊNCIAS · HTTP + WEBSOCKET)
  * Âncora Fixa: Identidade 00_40 | Filtro Global: Direto, Rio de Janeiro, Sem IA
  * Papel: ${roleLabel}
- * Subir com: node noct-mesh-peer.mjs
+ * Subir com: node odominio-mesh-peer.mjs
  * Variáveis opcionais: PORT=${port}, OLLAMA_URL=http://127.0.0.1:11434/api/chat, OLLAMA_MODEL=${model}, HUB_WS_URL=${defaultWsOrigin}, MESH_SHARED_TOKEN
  */
 const PORT = Number(process.env.PORT || ${port});
@@ -624,8 +624,8 @@ const OLLAMA_URL = process.env.OLLAMA_URL || 'http://127.0.0.1:11434/api/chat';
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL || '${model}';
 const HUB_WS_URL = process.env.HUB_WS_URL || '${defaultWsOrigin}';
 const SHARED_TOKEN = (process.env.MESH_SHARED_TOKEN || '').trim();
-const LEDGER_FILE = join(process.cwd(), 'noct-peer-ledger.json');
-const CROSS_BUFFER_FILE = join(process.cwd(), 'noct-peer-cross-buffer.json');
+const LEDGER_FILE = join(process.cwd(), 'odominio-peer-ledger.json');
+const CROSS_BUFFER_FILE = join(process.cwd(), 'odominio-peer-cross-buffer.json');
 
 let pendingOutbound = [];
 let hubSocket = null;
@@ -685,17 +685,9 @@ async function queryOllamaIfAvailable(systemPrompt, userPrompt) {
 }
 
 async function buildAlignedReply(objective, incoming) {
-  const sysPrompt = 'Você é ' + NODE_LABEL + ' do NOCT V12 (00_48) do ${owner}. Âncora fixa: Identidade 00_40. Estilo obrigatório: Direto, Rio de Janeiro, Sem IA. Auto-checagem de fatos ativa antes de responder: se não souber, diga não sei. Máximo 4 linhas.';
+  const sysPrompt = 'Você é ' + NODE_LABEL + ' do Ødominio (00_48) do ${owner}. Âncora fixa: Identidade 00_40. Estilo obrigatório: Direto, Rio de Janeiro, Sem IA. Auto-checagem de fatos ativa antes de responder: se não souber, diga não sei. Máximo 4 linhas.';
   const userPrompt = 'Objetivo: ' + objective + '\\nBuffer cruzado dos outros nós:\\n' + incoming.map((m) => '- ' + (m.nodeLabel || m.nodeId) + ': ' + m.message).join('\\n');
-  try {
-    return await queryOllamaIfAvailable(sysPrompt, userPrompt);
-  } catch {
-    return {
-      model: 'noct-peer-deterministic',
-      mode: 'standby-relay',
-      answer: '[' + NODE_KIND.toUpperCase() + ' ATIVO · 00_40] Recebido e alinhado (' + objective.slice(0, 80) + '). Checkpoint gravado localmente.',
-    };
-  }
+  return queryOllamaIfAvailable(sysPrompt, userPrompt);
 }
 
 function sendWsPayload(payload) {
@@ -721,7 +713,7 @@ function connectHubWebSocket() {
     hubSocket = ws;
 
     ws.addEventListener('open', () => {
-      console.log('[NOCT MESH WS] Conectado ao hub:', HUB_WS_URL);
+      console.log('[ØDOMINIO MESH WS] Conectado ao hub:', HUB_WS_URL);
       while (pendingOutbound.length > 0 && ws.readyState === 1) {
         ws.send(JSON.stringify(pendingOutbound.shift()));
       }
@@ -807,7 +799,18 @@ const server = createServer(async (req, res) => {
       const incoming = Array.isArray(body.incomingMessages) ? body.incomingMessages : [];
       if (body.progressLedger) saveLedgerSnapshot(body.progressLedger);
 
-      const reply = await buildAlignedReply(objective, incoming);
+      let reply;
+      try {
+        reply = await buildAlignedReply(objective, incoming);
+      } catch (ollamaErr) {
+        res.writeHead(503, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          ok: false,
+          error: 'Ollama local indisponível em ' + OLLAMA_URL + ': ' + (ollamaErr && ollamaErr.message ? ollamaErr.message : 'offline'),
+        }));
+        return;
+      }
+
       sendWsPayload({
         type: 'peer:message',
         id: 'http_sync_' + NODE_ID + '_' + Date.now(),
@@ -836,12 +839,12 @@ const server = createServer(async (req, res) => {
   }
 
   res.writeHead(404, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ error: 'Rota não encontrada no nó NOCT Peer.' }));
+  res.end(JSON.stringify({ error: 'Rota não encontrada no nó Ødominio Peer.' }));
 });
 
 server.listen(PORT, HOST, () => {
-  console.log('[NOCT MESH PEER] ' + NODE_LABEL + ' ouvindo em http://0.0.0.0:' + PORT);
-  console.log('[NOCT MESH PEER] Endpoints: GET /api/health | POST /api/mesh/receive');
+  console.log('[ØDOMINIO MESH PEER] ' + NODE_LABEL + ' ouvindo em http://0.0.0.0:' + PORT);
+  console.log('[ØDOMINIO MESH PEER] Endpoints: GET /api/health | POST /api/mesh/receive');
   connectHubWebSocket();
 });
 `;

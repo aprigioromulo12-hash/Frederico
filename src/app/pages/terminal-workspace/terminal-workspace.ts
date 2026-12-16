@@ -11,7 +11,6 @@ import {
   viewChild,
 } from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
-import {ApiVisualModal} from '../../components/api-visual-modal/api-visual-modal';
 import {CertificateModal} from '../../components/certificate-modal/certificate-modal';
 import {Composer} from '../../components/composer/composer';
 import {Header} from '../../components/header/header';
@@ -60,7 +59,6 @@ import {
     LiveModal,
     PwaInstallModal,
     CertificateModal,
-    ApiVisualModal,
     KeysMaintenanceModal,
     TerminalPane,
     UiEditor,
@@ -88,7 +86,6 @@ export class TerminalWorkspace implements OnInit {
   protected readonly showLive = signal(false);
   protected readonly showPwaInstall = signal(false);
   protected readonly showCertificate = signal(false);
-  protected readonly showApisVisual = signal(false);
   protected readonly showKeysMaintenance = signal(false);
   protected readonly showTerminal = signal(false);
   protected readonly showFloatingEditor = signal(false);
@@ -262,7 +259,7 @@ export class TerminalWorkspace implements OnInit {
         this.appendMessage({
           id: `sys_${Date.now()}`,
           role: 'sistema',
-          text: 'NOCT V12 instalado localmente no dispositivo como App PWA.',
+          text: 'Ødominio instalado localmente no dispositivo como App PWA.',
           data: this.nowTime(),
         });
         return;
@@ -456,7 +453,7 @@ export class TerminalWorkspace implements OnInit {
         this.appendMessage({
           id: `sys_${Date.now()}`,
           role: 'sistema',
-          text: 'Memória do NOCT resetada com sucesso.',
+          text: 'Memória do Ødominio resetada com sucesso.',
           data: timeStr,
         });
       }
@@ -467,7 +464,7 @@ export class TerminalWorkspace implements OnInit {
       this.appendMessage({
         id: `sys_${Date.now()}`,
         role: 'sistema',
-        text: 'Guardado na memória local. Use "!" no início (ex: !oi luna) ou ative o Modo Direto.',
+        text: 'Guardado na memória local. Use "!" no início (ex: !oi Ødominio) ou ative o Modo Direto.',
         data: timeStr,
       });
       return;
@@ -558,7 +555,7 @@ export class TerminalWorkspace implements OnInit {
       }
     } catch (err) {
       const msg =
-        err instanceof Error ? err.message : 'Erro ao consultar o NOCT.';
+        err instanceof Error ? err.message : 'Erro ao consultar o Ødominio.';
       this.appendMessage({
         id: `err_${Date.now()}`,
         role: 'sistema',

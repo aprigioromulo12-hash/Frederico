@@ -40,7 +40,6 @@
       (openPwaInstall)="handleOpenPwaInstall()"
       (toggleTerminal)="toggleTerminal()"
       (openCertificate)="showCertificate.set(true)"
-      (openApisVisual)="showApisVisual.set(true)"
       (openKeysMaintenance)="showKeysMaintenance.set(true)"
     />
 
@@ -66,7 +65,7 @@
     @if (showTerminal()) {
       <main
         class="flex-1 min-h-0 min-w-0 w-full p-2.5 sm:p-5"
-        aria-label="Terminal interativo NOCT-SH"
+        aria-label="Terminal interativo Ødominio-SH"
       >
         <app-terminal-pane
           class="block h-full w-full min-w-0"
@@ -85,7 +84,7 @@
     } @else {
       <main
         class="flex-1 min-h-0 min-w-0 w-full overflow-y-auto px-3 py-4 sm:px-6 sm:py-5 space-y-4"
-        aria-label="Terminal de conversa NOCT V12"
+        aria-label="Terminal de conversa Ødominio"
       >
         @if (messages().length === 0) {
           <section
@@ -97,26 +96,26 @@
               class="font-display text-2xl font-bold tracking-tight text-[#00ff66] [text-wrap:balance]"
               [style.color]="ui().accentColor"
             >
-              NOCT V12 — 00_48 Cérebro Real
+              Ødominio — 00_48 Cérebro Real
             </h1>
             <p
               class="mt-2.5 leading-relaxed text-[#88b398]"
               [style.font-size.px]="ui().fontSizePx"
             >
-              Fusão LUNA+NOCT com memória viva local ({{ memory().length }}/500 registros),
-              terminal integrado NOCT-SH e gerador completo sem dependências.
+              Fusão LUNA+Ødominio com memória viva local ({{ memory().length }}/500 registros),
+              terminal integrado Ødominio-SH e gerador completo sem dependências.
             </p>
 
             <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
-                (click)="handleQuickPrompt({command: '!oi luna', autoSend: true})"
+                (click)="handleQuickPrompt({command: '!oi Ødominio', autoSend: true})"
                 [style.background-color]="ui().accentColor"
                 [style.border-radius.px]="ui().borderRadiusPx"
                 class="inline-flex items-center gap-1.5 bg-[#00ff66] px-4 py-2 text-xs font-bold text-[#05080a] hover:opacity-90 transition-opacity cursor-pointer min-h-[40px]"
               >
                 <mat-icon class="!text-[16px] !w-4 !h-4 leading-none">bolt</mat-icon>
-                <span>Acordar NOCT (!oi luna)</span>
+                <span>Acordar Ødominio (!oi Ødominio)</span>
               </button>
 
               <button
@@ -159,16 +158,6 @@
                 <mat-icon class="!text-[16px] !w-4 !h-4 leading-none">vpn_key</mat-icon>
                 <span>Chaves &amp; Malha 3-IAs</span>
               </button>
-
-              <button
-                type="button"
-                (click)="showApisVisual.set(true)"
-                [style.border-radius.px]="ui().borderRadiusPx"
-                class="inline-flex items-center gap-1.5 border border-[#00e5ff]/55 bg-[#00e5ff]/10 px-4 py-2 text-xs font-semibold text-[#00e5ff] hover:bg-[#00e5ff]/20 transition-colors cursor-pointer min-h-[40px]"
-              >
-                <mat-icon class="!text-[16px] !w-4 !h-4 leading-none">hub</mat-icon>
-                <span>Ver APIs (fal.ai)</span>
-              </button>
             </div>
           </section>
         }
@@ -198,7 +187,7 @@
             class="inline-flex items-center gap-2 border border-[#00ff66]/35 bg-[#0d131a] px-3.5 py-2 text-xs text-[#00ff66]"
           >
             <mat-icon class="!text-[16px] !w-4 !h-4">hourglass_top</mat-icon>
-            <span>NOCT pensando com memória viva...</span>
+            <span>Ødominio pensando com memória viva...</span>
           </div>
         }
 
@@ -227,7 +216,6 @@
       [config]="config()"
       (saveConfig)="updateConfig($event)"
       (openPwaInstall)="showSettings.set(false); showPwaInstall.set(true)"
-      (openApisVisual)="showSettings.set(false); showApisVisual.set(true)"
       (openKeysMaintenance)="showSettings.set(false); showKeysMaintenance.set(true)"
       (closeModal)="showSettings.set(false)"
     />
@@ -267,13 +255,6 @@
     <app-certificate-modal
       [defaultOwnerName]="config().personaName"
       (closeModal)="showCertificate.set(false)"
-    />
-  }
-
-  @if (showApisVisual()) {
-    <app-api-visual-modal
-      (runQuickCommand)="handleQuickPrompt({command: $event, autoSend: false})"
-      (closeModal)="showApisVisual.set(false)"
     />
   }
 </div>

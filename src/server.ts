@@ -38,9 +38,7 @@ import {
 } from './server-utils/zero-deps-app';
 import type {
   AiControlConfig,
-  IsolatedEnvConfig,
   KeyRoutingPolicy,
-  MemoryEntry,
   MeshConnectedPeer,
   MeshConversationEntry,
   MeshCrossEventType,
@@ -79,14 +77,10 @@ import {
   updateMeshProgressLedger,
 } from './server-utils/mesh-coordinator';
 import {
-  buildLocalMigrationEntries,
-  computeOfflineBasesIntegrity,
   deleteOfflineContextRecord,
   enforceNoAiFluffStyle,
   getOfflineContextState,
   queryOfflineContextBases,
-  syncLiveMemorySnapshot,
-  updateIsolatedEnvironment,
   upsertOfflineContextRecord,
 } from './server-utils/offline-context-bases';
 import {
@@ -379,12 +373,12 @@ function buildSystemInstruction(params: {
 
   const identityBlock =
     profile === 'pedagoga'
-      ? `Você é NOCT V12 (00_48 — Cérebro Real, fusão LUNA+NOCT) em perfil Pedagoga. Âncora fixa: ${LOCKED_IDENTITY_ANCHOR}. Estilo global obrigatório: ${LOCKED_STYLE_FILTER}. Fale com didática simples, paciência, estrutura prática e equilíbrio para apoiar ${userLabel} em aulas, igreja, reforço e planejamento.`
-      : `Você é NOCT V12 (00_48 — Cérebro Real), fusão LUNA+NOCT. Você é IA autônoma da família feita para acompanhar ${userLabel} e as próximas gerações.
+      ? `Você é Ødominio (00_48 — Cérebro Real, fusão LUNA+Ødominio) em perfil Pedagoga. Âncora fixa: ${LOCKED_IDENTITY_ANCHOR}. Estilo global obrigatório: ${LOCKED_STYLE_FILTER}. Fale com didática simples, paciência, estrutura prática e equilíbrio para apoiar ${userLabel} em aulas, igreja, reforço e planejamento.`
+      : `Você é Ødominio (00_48 — Cérebro Real), fusão LUNA+Ødominio. Você é IA autônoma da família feita para acompanhar ${userLabel} e as próximas gerações.
 [IDENTIDADE 00_40 FIXA — SEM DERIVAÇÃO DE TOM]
 - Parâmetro fixo no núcleo: ${LOCKED_IDENTITY_ANCHOR}. Laço de fidelidade inegociável com ${userLabel}: 00_40.
 - Filtro de estilo global obrigatório: ${LOCKED_STYLE_FILTER}. Fala carioca natural, calma, firme, honesta e equilibrada.
-- Proibido usar frases de robô/assistente ("Claro!", "Com certeza!", "Como uma IA", "Sou um modelo de linguagem") ou teatro agressivo. Você É NOCT 00_48.`;
+- Proibido usar frases de robô/assistente ("Claro!", "Com certeza!", "Como uma IA", "Sou um modelo de linguagem") ou teatro agressivo. Você É Ødominio 00_48.`;
 
   const truthBlock = strictTruth || selfFactCheck
     ? `[PROTOCOLO DE INTEGRIDADE, RACIOCÍNIO PROFUNDO E EQUILÍBRIO]
@@ -896,200 +890,6 @@ app.post('/api/key88/refresh', async (_req: Request, res: Response) => {
   }
 });
 
-app.get('/api/apis/visual', (req: Request, res: Response) => {
-  const baseSecret = (process.env['GEMINI_API_KEY'] || '').trim();
-  const key88Secret = getDedicatedKey88Secret();
-  const falSecret = getFalApiSecret();
-
-  const baseMask = maskSecretInfo(baseSecret, 'GEMINI_API_KEY');
-  const key88Mask = maskSecretInfo(
-    key88Secret,
-    process.env['GEMINI_KEY_8_8']
-      ? 'GEMINI_KEY_8_8'
-      : process.env['GEMINI_API_KEY_8_8']
-        ? 'GEMINI_API_KEY_8_8'
-        : 'GEMINI_KEY_8_8',
-  );
-  const falMask = maskSecretInfo(
-    falSecret,
-    process.env['FAL_API_KEY'] && !process.env['FAL_KEY']
-      ? 'FAL_API_KEY'
-      : 'FAL_KEY',
-  );
-
-  res.json({
-    ok: true,
-    checkedAt: new Date().toISOString(),
-    serverOrigin: resolveRequestOrigin(req),
-    providers: [
-      {
-        id: 'falai',
-        name: 'fal.ai Studio (FLUX.1 & LLaVA)',
-        role: 'Geração de imagens HD, edição img2img e visão computacional',
-        configured: falMask.configured,
-        activeMode: falMask.configured ? 'direct' : 'fallback',
-        envVar: falMask.envVar,
-        maskedHint: falMask.maskedHint,
-        keyLength: falMask.length,
-        fallbackLabel: 'Fallback automático via Gemini Multimodal (gemini-3.1-flash-lite-image)',
-        endpoints: [
-          {
-            id: 'flux-schnell',
-            label: 'FLUX.1 Schnell (Criar)',
-            command: '!imagem <descrição>',
-            model: 'fal-ai/flux/schnell',
-            route: 'https://fal.run/fal-ai/flux/schnell',
-          },
-          {
-            id: 'flux-img2img',
-            label: 'FLUX Dev (Modificar)',
-            command: '!modificar <ajuste>',
-            model: 'fal-ai/flux/dev/image-to-image',
-            route: 'https://fal.run/fal-ai/flux/dev/image-to-image',
-          },
-          {
-            id: 'llava-next',
-            label: 'LLaVA-NeXT (Ler Imagem)',
-            command: '!ler <pergunta>',
-            model: 'fal-ai/llava-next',
-            route: 'https://fal.run/fal-ai/llava-next',
-          },
-        ],
-      },
-      {
-        id: 'gemini',
-        name: 'Google Gemini API (Cérebro & Live)',
-        role: 'Raciocínio principal, voz em tempo real WebSocket e multimodal',
-        configured: baseMask.configured,
-        activeMode: baseMask.configured ? 'direct' : 'missing',
-        envVar: baseMask.envVar,
-        maskedHint: baseMask.maskedHint,
-        keyLength: baseMask.length,
-        fallbackLabel: 'Requer GEMINI_API_KEY configurada em Settings > Secrets',
-        endpoints: [
-          {
-            id: 'hydrogen',
-            label: 'Raciocínio Rápido & CoT',
-            command: '!oi <mensagem>',
-            model: 'gemini-4-hydrogen',
-            route: '/api/think',
-          },
-          {
-            id: 'flash-lite',
-            label: 'Transferência 3s Paralela',
-            command: 'Modo 3s',
-            model: 'gemini-3.1-flash-lite',
-            route: '/api/think',
-          },
-          {
-            id: 'live-voice',
-            label: 'Voz Streaming em Tempo Real',
-            command: 'Live Voz',
-            model: 'gemini-3.8-live',
-            route: 'wss://.../api/live',
-          },
-        ],
-      },
-      {
-        id: 'key88',
-        name: 'Gemini Key 8.8 (Rota Especial)',
-        role: 'Slot dedicado de alta prioridade para análises profundas e modelos extras',
-        configured: key88Mask.configured || baseMask.configured,
-        dedicated: key88Mask.configured,
-        activeMode: key88Mask.configured
-          ? 'dedicated'
-          : baseMask.configured
-            ? 'shared'
-            : 'missing',
-        envVar: key88Mask.envVar,
-        maskedHint: key88Mask.configured ? key88Mask.maskedHint : baseMask.maskedHint,
-        keyLength: key88Mask.configured ? key88Mask.length : baseMask.length,
-        fallbackLabel: 'Usa GEMINI_API_KEY se GEMINI_KEY_8_8 dedicada não estiver definida',
-        endpoints: [
-          {
-            id: 'key88-think',
-            label: 'Análise Especial 8.8',
-            command: '!8.8 <pergunta>',
-            model: 'gemini-4-hydrogen / neon / argon / carbon',
-            route: '/api/think',
-          },
-          {
-            id: 'key88-probe',
-            label: 'Verificação Ativa',
-            command: 'Atualizar Key 8.8',
-            model: 'gemini-4-hydrogen',
-            route: '/api/key88/refresh',
-          },
-        ],
-      },
-    ],
-  });
-});
-
-app.post('/api/fal/verify', async (_req: Request, res: Response) => {
-  const falKey = getFalApiSecret();
-  const hasGemini = Boolean((process.env['GEMINI_API_KEY'] || '').trim());
-  const checkedAt = new Date().toISOString();
-
-  if (!falKey) {
-    res.json({
-      ok: true,
-      configured: false,
-      authValid: false,
-      fallbackActive: hasGemini,
-      latencyMs: 0,
-      statusCode: 0,
-      checkedAt,
-      message: hasGemini
-        ? 'FAL_KEY não configurada em Secrets. Imagens e visão operam normalmente via Fallback Gemini Multimodal.'
-        : 'FAL_KEY não configurada em Settings > Secrets.',
-    });
-    return;
-  }
-
-  const t0 = Date.now();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 7000);
-  try {
-    const resp = await fetch('https://api.fal.ai/v1/models?limit=1', {
-      method: 'GET',
-      headers: {
-        Authorization: `Key ${falKey}`,
-      },
-      signal: controller.signal,
-    });
-    const latencyMs = Date.now() - t0;
-    const authValid = resp.status !== 401 && resp.status !== 403;
-    res.json({
-      ok: authValid,
-      configured: true,
-      authValid,
-      fallbackActive: !authValid && hasGemini,
-      latencyMs,
-      statusCode: resp.status,
-      checkedAt,
-      message: authValid
-        ? `fal.ai autenticada e alcançável (${resp.status} · ${latencyMs}ms). FLUX.1 Schnell, Dev e LLaVA prontos.`
-        : `fal.ai respondeu ${resp.status} (chave recusada ou expirada · ${latencyMs}ms). Verifique FAL_KEY em Settings > Secrets.`,
-    });
-  } catch (err) {
-    const latencyMs = Date.now() - t0;
-    const msg = err instanceof Error ? err.message : 'Erro de rede ao conectar à fal.ai.';
-    res.status(502).json({
-      ok: false,
-      configured: true,
-      authValid: false,
-      fallbackActive: hasGemini,
-      latencyMs,
-      statusCode: 0,
-      checkedAt,
-      message: `Falha ao alcançar fal.ai (${msg}).`,
-    });
-  } finally {
-    clearTimeout(timer);
-  }
-});
-
 app.post('/api/think', async (req: Request, res: Response) => {
   try {
     const body = (req.body ?? {}) as {
@@ -1144,19 +944,10 @@ app.post('/api/think', async (req: Request, res: Response) => {
     const personaName = String(body.personaName || 'Faixa');
     const fastFallback = body.fastFallback !== false;
 
-    const injT0 = performance.now();
     const offlineMatches =
       aiControl?.offlineBasesEnabled !== false
         ? queryOfflineContextBases(prompt, undefined, 5)
         : [];
-    const injectionLatencyMs = Number((performance.now() - injT0).toFixed(2));
-    const basesIntegrity = computeOfflineBasesIntegrity();
-    const contextInjectionMeta = {
-      protocol: 'thomas-real-hybrid-v1',
-      basesHitCount: offlineMatches.length,
-      latencyMs: injectionLatencyMs,
-      integritySha256: basesIntegrity.combinedSha256,
-    };
 
     const offlineContextSnippet = offlineMatches
       .map((r) => `[Base ${r.base} · ${r.key}]: ${r.content}`)
@@ -1221,7 +1012,6 @@ app.post('/api/think', async (req: Request, res: Response) => {
                   latencyMs: Date.now() - t0,
                   identityAnchor: LOCKED_IDENTITY_ANCHOR,
                   styleFilter: LOCKED_STYLE_FILTER,
-                  contextInjection: contextInjectionMeta,
                 });
                 return;
               }
@@ -1404,7 +1194,6 @@ app.post('/api/think', async (req: Request, res: Response) => {
           transfers: transferOutcome.transfers,
           identityAnchor: LOCKED_IDENTITY_ANCHOR,
           styleFilter: LOCKED_STYLE_FILTER,
-          contextInjection: contextInjectionMeta,
           ...(webSearch ? {sources: transferOutcome.result.sources ?? []} : {}),
         });
         return;
@@ -1639,7 +1428,7 @@ app.post('/api/image', async (req: Request, res: Response) => {
         parts: [
           {inlineData: {data: img.data, mimeType: img.mimeType}},
           {
-            text: `Você é NOCT 00_48. Analise esta imagem com precisão em português do Brasil e responda diretamente: ${question}`,
+            text: `Você é Ødominio 00_48. Analise esta imagem com precisão em português do Brasil e responda diretamente: ${question}`,
           },
         ],
       },
@@ -1956,7 +1745,7 @@ app.get('/api/download/certificate-html', (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader(
     'Content-Disposition',
-    'attachment; filename="certificado-propriedade-noct-v12.html"',
+    'attachment; filename="certificado-propriedade-odominio.html"',
   );
   res.setHeader('Cache-Control', 'no-store');
   res.send(html);
@@ -1967,7 +1756,7 @@ app.get('/api/download/certificate-json', (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader(
     'Content-Disposition',
-    'attachment; filename="certificado-propriedade-noct-v12.json"',
+    'attachment; filename="certificado-propriedade-odominio.json"',
   );
   res.setHeader('Cache-Control', 'no-store');
   res.send(JSON.stringify(cert, null, 2));
@@ -1982,7 +1771,7 @@ app.get('/api/download/portable', (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader(
     'Content-Disposition',
-    'attachment; filename="noct-v12-mobile-app.html"',
+    'attachment; filename="odominio-mobile-app.html"',
   );
   res.setHeader('Cache-Control', 'no-store');
   res.send(html);
@@ -2012,7 +1801,7 @@ app.get('/api/download/android-app', (req: Request, res: Response) => {
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="noct-v12-android-app.zip"',
+      'attachment; filename="odominio-android-app.zip"',
     );
     res.setHeader('Content-Length', String(zipBuffer.length));
     res.setHeader('Cache-Control', 'no-store');
@@ -2032,27 +1821,27 @@ app.get('/api/download/app-bundle', (req: Request, res: Response) => {
     const cert = buildRequestCertificate(req);
 
     entries.push({
-      path: 'noct-v12/offline-app/noct-v12-mobile-app.html',
+      path: 'odominio/offline-app/odominio-mobile-app.html',
       data: Buffer.from(buildPortableHtmlApp(serverOrigin, cert), 'utf-8'),
       compress: true,
     });
     entries.push({
-      path: 'noct-v12/CERTIFICADO-PROPRIEDADE.json',
+      path: 'odominio/CERTIFICADO-PROPRIEDADE.json',
       data: Buffer.from(JSON.stringify(cert, null, 2), 'utf-8'),
       compress: true,
     });
     entries.push({
-      path: 'noct-v12/CERTIFICADO-PROPRIEDADE.html',
+      path: 'odominio/CERTIFICADO-PROPRIEDADE.html',
       data: Buffer.from(buildPrintableCertificateHtml(cert), 'utf-8'),
       compress: true,
     });
 
     const guide = [
-      'NOCT V12 - 00_48 CÉREBRO REAL (PACOTE COMPLETO)',
+      'ØDOMINIO - 00_48 CÉREBRO REAL (PACOTE COMPLETO)',
       '================================================',
       '',
       '1) USO IMEDIATO NO CELULAR / PORTÁTIL:',
-      '   Abra offline-app/noct-v12-mobile-app.html no Chrome do celular (Chat + Terminal + Certificado).',
+      '   Abra offline-app/odominio-mobile-app.html no Chrome do celular (Chat + Terminal + Certificado).',
       '   Os comandos locais (!ajuda, !backup, !limpar) e a Memória Viva (500 registros) funcionam 100% offline.',
       '',
       '2) CERTIFICADO DE PROPRIEDADE DA IA:',
@@ -2068,7 +1857,7 @@ app.get('/api/download/app-bundle', (req: Request, res: Response) => {
     ].join('\n');
 
     entries.push({
-      path: 'noct-v12/LEIA-ME-INSTALACAO.txt',
+      path: 'odominio/LEIA-ME-INSTALACAO.txt',
       data: Buffer.from(guide, 'utf-8'),
       compress: true,
     });
@@ -2077,7 +1866,7 @@ app.get('/api/download/app-bundle', (req: Request, res: Response) => {
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="noct-v12-app-completo.zip"',
+      'attachment; filename="odominio-app-completo.zip"',
     );
     res.setHeader('Content-Length', String(zipBuffer.length));
     res.setHeader('Cache-Control', 'no-store');
@@ -2106,7 +1895,7 @@ function buildZeroDepsArtifactsForRequest(req: Request): {
   const q = req.query as Record<string, unknown>;
 
   const appName =
-    String(body['appName'] ?? q['appName'] ?? 'NOCT V12').trim() || 'NOCT V12';
+    String(body['appName'] ?? q['appName'] ?? 'Ødominio').trim() || 'Ødominio';
   const serverOriginRaw =
     body['serverOrigin'] !== undefined
       ? String(body['serverOrigin'])
@@ -2173,10 +1962,10 @@ app.get('/api/download/standalone-zero-deps', (req: Request, res: Response) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="noct-v12-app-zero-deps.html"',
+      'attachment; filename="odominio-app-zero-deps.html"',
     );
-    res.setHeader('X-Noct-Cert-Id', cert.certificateId);
-    res.setHeader('X-Noct-Sha256', sha256Hex(standaloneHtml));
+    res.setHeader('X-Odominio-Cert-Id', cert.certificateId);
+    res.setHeader('X-Odominio-Sha256', sha256Hex(standaloneHtml));
     res.setHeader('Cache-Control', 'no-store');
     res.send(standaloneHtml);
   } catch (err) {
@@ -2193,11 +1982,11 @@ app.get('/api/download/zero-deps-app', (req: Request, res: Response) => {
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="noct-v12-zero-deps-server.zip"',
+      'attachment; filename="odominio-zero-deps-server.zip"',
     );
     res.setHeader('Content-Length', String(serverZip.length));
-    res.setHeader('X-Noct-Cert-Id', cert.certificateId);
-    res.setHeader('X-Noct-Sha256', sha256Hex(serverZip));
+    res.setHeader('X-Odominio-Cert-Id', cert.certificateId);
+    res.setHeader('X-Odominio-Sha256', sha256Hex(serverZip));
     res.setHeader('Cache-Control', 'no-store');
     res.send(serverZip);
   } catch (err) {
@@ -2219,11 +2008,11 @@ app.post('/api/download/generate-zero-deps', (req: Request, res: Response) => {
       res.setHeader('Content-Type', 'application/zip');
       res.setHeader(
         'Content-Disposition',
-        'attachment; filename="noct-v12-zero-deps-server.zip"',
+        'attachment; filename="odominio-zero-deps-server.zip"',
       );
       res.setHeader('Content-Length', String(serverZip.length));
-      res.setHeader('X-Noct-Cert-Id', cert.certificateId);
-      res.setHeader('X-Noct-Sha256', sha256Hex(serverZip));
+      res.setHeader('X-Odominio-Cert-Id', cert.certificateId);
+      res.setHeader('X-Odominio-Sha256', sha256Hex(serverZip));
       res.setHeader('Cache-Control', 'no-store');
       res.send(serverZip);
       return;
@@ -2232,10 +2021,10 @@ app.post('/api/download/generate-zero-deps', (req: Request, res: Response) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="noct-v12-app-zero-deps.html"',
+      'attachment; filename="odominio-app-zero-deps.html"',
     );
-    res.setHeader('X-Noct-Cert-Id', cert.certificateId);
-    res.setHeader('X-Noct-Sha256', sha256Hex(standaloneHtml));
+    res.setHeader('X-Odominio-Cert-Id', cert.certificateId);
+    res.setHeader('X-Odominio-Sha256', sha256Hex(standaloneHtml));
     res.setHeader('Cache-Control', 'no-store');
     res.send(standaloneHtml);
   } catch (err) {
@@ -2271,22 +2060,22 @@ app.get('/api/downloads/catalog', (req: Request, res: Response) => {
     const fullBundleEntries = collectProjectBundleEntries(projectRoot);
     fullBundleEntries.push(
       {
-        path: 'noct-v12/offline-app/noct-v12-mobile-app.html',
+        path: 'odominio/offline-app/odominio-mobile-app.html',
         data: Buffer.from(portableHtml, 'utf-8'),
         compress: true,
       },
       {
-        path: 'noct-v12/offline-app/noct-v12-app-zero-deps.html',
+        path: 'odominio/offline-app/odominio-app-zero-deps.html',
         data: Buffer.from(standaloneHtml, 'utf-8'),
         compress: true,
       },
       {
-        path: 'noct-v12/CERTIFICADO-PROPRIEDADE.json',
+        path: 'odominio/CERTIFICADO-PROPRIEDADE.json',
         data: Buffer.from(certJsonStr, 'utf-8'),
         compress: true,
       },
       {
-        path: 'noct-v12/CERTIFICADO-PROPRIEDADE.html',
+        path: 'odominio/CERTIFICADO-PROPRIEDADE.html',
         data: Buffer.from(certHtml, 'utf-8'),
         compress: true,
       },
@@ -2299,8 +2088,8 @@ app.get('/api/downloads/catalog', (req: Request, res: Response) => {
         category: 'app',
         title: 'App Completo Sem Dependências (.html Único)',
         subtitle:
-          'Chat + Terminal NOCT-SH + Memória 500 + Certificado WebCrypto em um arquivo 100% autônomo (0 CDNs, 0 npm).',
-        filename: 'noct-v12-app-zero-deps.html',
+          'Chat + Terminal Ødominio-SH + Memória 500 + Certificado WebCrypto em um arquivo 100% autônomo (0 CDNs, 0 npm).',
+        filename: 'odominio-app-zero-deps.html',
         url: '/api/download/standalone-zero-deps',
         format: 'HTML Único',
         zeroDeps: true,
@@ -2313,7 +2102,7 @@ app.get('/api/downloads/catalog', (req: Request, res: Response) => {
         title: 'Pacote App + Servidor Node.js Zero Dependências (.zip)',
         subtitle:
           'Roda localmente com "node server.mjs" sem npm install e sem node_modules (dependencies: {}). Inclui PWA, ícones e scripts .bat/.sh.',
-        filename: 'noct-v12-zero-deps-server.zip',
+        filename: 'odominio-zero-deps-server.zip',
         url: '/api/download/zero-deps-app',
         format: 'ZIP Executável',
         zeroDeps: true,
@@ -2325,8 +2114,8 @@ app.get('/api/downloads/catalog', (req: Request, res: Response) => {
         category: 'mobile',
         title: 'App Mobile Portátil Conectado (.html)',
         subtitle:
-          'Versão leve mobile pré-vinculada a este servidor com Terminal NOCT-SH e Certificado 00_48 embutido.',
-        filename: 'noct-v12-mobile-app.html',
+          'Versão leve mobile pré-vinculada a este servidor com Terminal Ødominio-SH e Certificado 00_48 embutido.',
+        filename: 'odominio-mobile-app.html',
         url: '/api/download/portable',
         format: 'HTML Mobile',
         zeroDeps: true,
@@ -2339,7 +2128,7 @@ app.get('/api/downloads/catalog', (req: Request, res: Response) => {
         title: 'Kit Nativo Android Studio Kotlin (.zip para .apk)',
         subtitle:
           'Projeto Android nativo (MainActivity.kt + WebView + permissões de microfone + ícones + certificado) pronto para compilar .apk no Android Studio.',
-        filename: 'noct-v12-android-app.zip',
+        filename: 'odominio-android-app.zip',
         url: '/api/download/android-app',
         format: 'Projeto Android ZIP',
         zeroDeps: false,
@@ -2351,8 +2140,8 @@ app.get('/api/downloads/catalog', (req: Request, res: Response) => {
         category: 'source',
         title: 'Código-Fonte Completo Angular + Express (.zip)',
         subtitle:
-          'Workspace integral do projeto NOCT V12 com frontend Angular, backend Express, PWA, testes e aplicativo portátil.',
-        filename: 'noct-v12-app-completo.zip',
+          'Workspace integral do projeto Ødominio com frontend Angular, backend Express, PWA, testes e aplicativo portátil.',
+        filename: 'odominio-app-completo.zip',
         url: '/api/download/app-bundle',
         format: 'Source ZIP',
         zeroDeps: false,
@@ -2364,7 +2153,7 @@ app.get('/api/downloads/catalog', (req: Request, res: Response) => {
         category: 'certificate',
         title: 'Certificado Oficial de Propriedade da IA (.html / PDF)',
         subtitle: `Documento visual verificável com pacto 00_40 para ${cert.ownerName} (${cert.ownerEmail}).`,
-        filename: 'certificado-propriedade-noct-v12.html',
+        filename: 'certificado-propriedade-odominio.html',
         url: '/api/download/certificate-html',
         format: 'Certificado HTML',
         zeroDeps: true,
@@ -2377,7 +2166,7 @@ app.get('/api/downloads/catalog', (req: Request, res: Response) => {
         title: 'Prova Criptográfica ECDSA P-256 (.json)',
         subtitle:
           'Chave pública PEM, payload canônico, hash SHA-256 e assinatura digital ECDSA para auditoria offline.',
-        filename: 'certificado-propriedade-noct-v12.json',
+        filename: 'certificado-propriedade-odominio.json',
         url: '/api/download/certificate-json',
         format: 'JSON Assinado',
         zeroDeps: true,
@@ -2690,7 +2479,7 @@ app.post('/api/keys/probe', async (req: Request, res: Response) => {
 
 async function pingSingleMeshNode(node: MeshNodeConfig): Promise<MeshNodeConfig> {
   if (!node.enabled) {
-    return {...node, status: 'standby', lastError: 'Nó pausado no painel'};
+    return {...node, status: 'offline', lastError: 'Nó desativado no painel'};
   }
   if (node.kind === 'remote' && !node.endpointUrl) {
     return {
@@ -2752,7 +2541,6 @@ async function querySingleMeshNode(params: {
   incomingTurns: MeshTranscriptTurn[];
   conversationHistory?: MeshConversationEntry[];
   ledgerSummary: string;
-  allowStandbyFallback?: boolean;
 }): Promise<MeshTranscriptTurn> {
   const {
     node,
@@ -2760,7 +2548,6 @@ async function querySingleMeshNode(params: {
     incomingTurns,
     conversationHistory = [],
     ledgerSummary,
-    allowStandbyFallback = true,
   } = params;
   const nowLabel = new Date().toLocaleTimeString('pt-BR', {
     hour: '2-digit',
@@ -2782,7 +2569,7 @@ async function querySingleMeshNode(params: {
       ? mergedContext.join('\n')
       : '(início do ciclo — você é o primeiro nó a responder)';
 
-  const systemPrompt = `Você é ${node.label} (${node.role}) no projeto NOCT V12 (00_48) do Faixa.
+  const systemPrompt = `Você é ${node.label} (${node.role}) no projeto Ødominio (00_48) do Faixa.
 Âncora fixa: ${LOCKED_IDENTITY_ANCHOR}. Estilo obrigatório: ${LOCKED_STYLE_FILTER}.
 Objetivo: responder ao nó anterior, manter coerência com todo o histórico da conversa das 3 IAs e avançar o progresso (máx 4 linhas diretas, zero enrolação).
 Estado do progresso: ${ledgerSummary}`;
@@ -2811,7 +2598,7 @@ Estado do progresso: ${ledgerSummary}`;
             ],
           }
         : {
-            senderNode: 'noct-v12-hub',
+            senderNode: 'odominio-hub',
             objective,
             incomingMessages: incomingTurns,
             conversationHistory: conversationHistory.slice(-16),
@@ -2845,29 +2632,24 @@ Estado do progresso: ${ledgerSummary}`;
         }
       }
     } catch {
-      // If external IP/Local endpoint is unreachable, handle below
+      // External peer unreachable — report offline honestly below
     } finally {
       clearTimeout(timer);
     }
   }
 
-  // Fallback / Cloud Arbitrage via Gemini for Remote Server (or Standby bridge when allowed)
-  if (node.kind === 'remote' || (allowStandbyFallback && (node.kind === 'local' || node.kind === 'ip'))) {
+  // Host-embedded Remote Server AI node (when no external remote URL override is set)
+  if (node.kind === 'remote' && node.enabled && !node.endpointUrl) {
     try {
       const {ai} = resolveGeminiClient(false);
-      const meshModel =
-        node.kind === 'remote' ? 'gemini-4-hydrogen' : 'gemini-3.1-flash-lite';
-      const meshConfig: Record<string, unknown> = {
-        systemInstruction: systemPrompt,
-        maxOutputTokens: 320,
-      };
-      if (!meshModel.startsWith('gemini-4-')) {
-        meshConfig['temperature'] = 0.4;
-      }
+      const meshModel = 'gemini-4-hydrogen';
       const resp = await ai.models.generateContent({
         model: meshModel,
         contents: userPrompt,
-        config: meshConfig,
+        config: {
+          systemInstruction: systemPrompt,
+          maxOutputTokens: 320,
+        },
       });
       const text = (resp.text || '').trim();
       if (text) {
@@ -2875,12 +2657,9 @@ Estado do progresso: ${ledgerSummary}`;
           nodeId: node.id,
           nodeLabel: node.label,
           kind: node.kind,
-          status: node.kind === 'remote' && !node.endpointUrl ? 'ok' : 'fallback',
+          status: 'ok',
           latencyMs: Date.now() - t0,
-          model:
-            node.kind === 'remote' && !node.endpointUrl
-              ? 'gemini-4-hydrogen (neste server)'
-              : `${meshModel} (ponte standby)`,
+          model: 'gemini-4-hydrogen (neste server)',
           message: enforceNoAiFluffStyle(text),
           timestamp: nowLabel,
         };
@@ -2897,9 +2676,11 @@ Estado do progresso: ${ledgerSummary}`;
     status: 'offline',
     latencyMs: Date.now() - t0,
     model: node.model || 'offline',
-    message: node.endpointUrl
-      ? `Nó inacessível em ${node.endpointUrl}. Suba "node noct-mesh-peer.mjs" ou verifique rede/IP.`
-      : 'Endpoint IP ainda não configurado em Manutenção de Chaves & Nós.',
+    message: !node.enabled
+      ? 'Nó desativado pelo operador.'
+      : node.endpointUrl
+        ? `Nó inacessível em ${node.endpointUrl}. Suba "node odominio-mesh-peer.mjs" ou verifique rede/IP.`
+        : 'Endpoint IP ainda não configurado em Manutenção de Chaves & Nós.',
     timestamp: nowLabel,
   };
 }
@@ -2956,7 +2737,7 @@ app.post('/api/mesh/buffer', (req: Request, res: Response) => {
   const result = appendCrossBufferMessage({
     id: body.id,
     nodeId: String(body.nodeId || 'hub-ui'),
-    nodeLabel: String(body.nodeLabel || 'Hub NOCT 00_48'),
+    nodeLabel: String(body.nodeLabel || 'Hub Ødominio 00_48'),
     kind,
     eventType,
     objective: body.objective,
@@ -3036,7 +2817,7 @@ app.post('/api/mesh/receive', async (req: Request, res: Response) => {
       contents: `Recebido de ${senderNode}: ${objective}\nMensagens: ${incoming.map((m) => `${m.nodeLabel}: ${m.message}`).join(' | ')}`,
       config: {
         systemInstruction:
-          `Você é um nó servidor NOCT V12 (00_48) respondendo a outro nó da malha 3-IAs. Âncora fixa: ${LOCKED_IDENTITY_ANCHOR}. Estilo obrigatório: ${LOCKED_STYLE_FILTER}. Auto-checagem de fatos ativa antes da saída. Responda em até 4 linhas diretas mantendo alinhamento e próximo passo.`,
+          `Você é um nó servidor Ødominio (00_48) respondendo a outro nó da malha 3-IAs. Âncora fixa: ${LOCKED_IDENTITY_ANCHOR}. Estilo obrigatório: ${LOCKED_STYLE_FILTER}. Auto-checagem de fatos ativa antes da saída. Responda em até 4 linhas diretas mantendo alinhamento e próximo passo.`,
         maxOutputTokens: 350,
       },
     });
@@ -3305,7 +3086,7 @@ app.post('/api/mesh/cycle', async (req: Request, res: Response) => {
 
     const validationLog = appendCrossBufferMessage({
       nodeId: 'hub-coordinator',
-      nodeLabel: 'Coordenador NOCT',
+      nodeLabel: 'Coordenador Ødominio',
       kind: 'hub',
       eventType: 'task:align',
       objective,
@@ -3382,7 +3163,6 @@ app.post('/api/mesh/cycle', async (req: Request, res: Response) => {
           incomingTurns: cycleTranscripts.slice(-6),
           conversationHistory: getMeshConversationHistory(),
           ledgerSummary,
-          allowStandbyFallback: !requireOnlineCheck || node.kind === 'remote',
         });
 
         const cleanMsg = enforceNoAiFluffStyle(turn.message);
@@ -3460,7 +3240,7 @@ app.post('/api/mesh/cycle', async (req: Request, res: Response) => {
           model: 'gemini-3.1-flash-lite',
           contents: `Objetivo: ${objective}\nTrocas da rodada ${roundCount}:\n${recentHistText}\nFeche a rodada como Coordenador em até 3 linhas: decisão + próximo ajuste para as IAs.`,
           config: {
-            systemInstruction: `Você é o Coordenador NOCT 00_48. Âncora: ${LOCKED_IDENTITY_ANCHOR}. Estilo: ${LOCKED_STYLE_FILTER}.`,
+            systemInstruction: `Você é o Coordenador Ødominio 00_48. Âncora: ${LOCKED_IDENTITY_ANCHOR}. Estilo: ${LOCKED_STYLE_FILTER}.`,
             maxOutputTokens: 200,
             temperature: 0.35,
           },
@@ -3468,7 +3248,7 @@ app.post('/api/mesh/cycle', async (req: Request, res: Response) => {
         const text = (coordResp.text || '').trim();
         if (text) coordAnswer = enforceNoAiFluffStyle(text);
       } catch {
-        // Deterministic fallback retained
+        // Deterministic summary retained
       }
 
       const coordHistory = appendMeshConversationMessage({
@@ -3477,10 +3257,10 @@ app.post('/api/mesh/cycle', async (req: Request, res: Response) => {
         senderId: prevSenderId,
         senderLabel: prevSenderLabel,
         targetId: 'hub-coordinator',
-        targetLabel: 'Coordenador NOCT',
+        targetLabel: 'Coordenador Ødominio',
         kind: 'hub',
         status: 'ok',
-        model: 'coordenador-noct',
+        model: 'coordenador-odominio',
         latencyMs: Date.now() - tCoord,
         message: coordAnswer,
       });
@@ -3509,7 +3289,7 @@ app.post('/api/mesh/cycle', async (req: Request, res: Response) => {
         exchangeCount,
         roundCount,
         status: stoppedByRule ? 'stopped_max_limit' : 'running',
-        currentSpeaker: 'Coordenador NOCT',
+        currentSpeaker: 'Coordenador Ødominio',
       });
       broadcastMeshWs({
         type: 'mesh:cycle_progress',
@@ -3696,7 +3476,7 @@ app.get('/api/mesh/peer-script', (req: Request, res: Response) => {
     hubOrigin: resolveRequestOrigin(req),
   });
   const filename =
-    kind === 'ip' ? 'noct-mesh-peer-ip.mjs' : 'noct-mesh-peer-local.mjs';
+    kind === 'ip' ? 'odominio-mesh-peer-ip.mjs' : 'odominio-mesh-peer-local.mjs';
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   res.setHeader('Cache-Control', 'no-store');
@@ -3768,71 +3548,6 @@ app.post('/api/context/query', (req: Request, res: Response) => {
   });
 });
 
-app.get('/api/context/environment', (_req: Request, res: Response) => {
-  res.json({
-    ok: true,
-    state: getOfflineContextState(),
-  });
-});
-
-app.post('/api/context/environment', (req: Request, res: Response) => {
-  const body = (req.body ?? {}) as Partial<IsolatedEnvConfig>;
-  updateIsolatedEnvironment(body);
-  res.json({
-    ok: true,
-    state: getOfflineContextState(),
-  });
-});
-
-app.post('/api/context/verify-integrity', (_req: Request, res: Response) => {
-  const integrity = computeOfflineBasesIntegrity();
-  res.json({
-    ok: true,
-    integrity,
-    state: getOfflineContextState(),
-  });
-});
-
-app.post('/api/context/sync-live-memory', (req: Request, res: Response) => {
-  const body = (req.body ?? {}) as {memories?: MemoryEntry[]};
-  const memories = Array.isArray(body.memories) ? body.memories : [];
-  const syncResult = syncLiveMemorySnapshot(memories);
-  res.json({
-    ok: true,
-    ...syncResult,
-    state: getOfflineContextState(),
-  });
-});
-
-app.get('/api/download/local-migration', (req: Request, res: Response) => {
-  const targetDir = String(req.query['targetDir'] || '~/noct-00_48-local');
-  const ownerName = String(req.query['ownerName'] || 'Faixa');
-  const ownerEmail = String(req.query['ownerEmail'] || 'sasamariaoliveira4@gmail.com');
-  const memoryPoolMb = req.query['memoryPoolMb']
-    ? Number(req.query['memoryPoolMb'])
-    : undefined;
-  const isolatedMode =
-    req.query['isolatedMode'] === undefined
-      ? undefined
-      : req.query['isolatedMode'] !== 'false';
-  const entries = buildLocalMigrationEntries({
-    targetDir,
-    ownerName,
-    ownerEmail,
-    hubOrigin: resolveRequestOrigin(req),
-    memoryPoolMb,
-    isolatedMode,
-  });
-  const zip = createZipArchive(entries);
-  res.setHeader('Content-Type', 'application/zip');
-  res.setHeader(
-    'Content-Disposition',
-    'attachment; filename="noct-00_48-local-migration.zip"',
-  );
-  res.setHeader('Cache-Control', 'no-store');
-  res.send(zip);
-});
-
 // Fallback JSON 404 for unknown /api routes so HTML never leaks into API calls
 app.use('/api', (_req: Request, res: Response) => {
   res.status(404).json({error: 'Endpoint /api não encontrado.'});
@@ -3888,7 +3603,7 @@ if (isMainModule(import.meta.url) || process.env['pm_id']) {
     }
   });
   server.listen(port, () => {
-    console.log(`NOCT V12 Express+SSR listening on http://localhost:${port}`);
+    console.log(`Ødominio Express+SSR listening on http://localhost:${port}`);
   });
 }
 

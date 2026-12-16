@@ -73,7 +73,7 @@
   <!-- Magenta status bar accent -->
   <rect x="112" y="352" width="288" height="10" rx="5" fill="url(#neonMagenta)" />
 
-  <!-- NOCT V12 label -->
+  <!-- Ødominio label -->
   <text
     x="256"
     y="418"
@@ -84,6 +84,6 @@
     fill="#e0f8e9"
     letter-spacing="4"
   >
-    NOCT V12
+    Ødominio
   </text>
 </svg>

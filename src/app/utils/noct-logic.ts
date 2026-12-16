@@ -39,8 +39,8 @@ export const DEFAULT_UI_LAYOUT: UiLayoutConfig = {
 export const LOCKED_IDENTITY_ANCHOR = 'Identidade 00_40' as const;
 export const LOCKED_STYLE_FILTER = 'Direto, Rio de Janeiro, Sem IA' as const;
 
-export const LOCAL_ACTIVATION_PROMPT = `[ATIVAÇÃO LOCAL NOCT V12 · 00_48 CÉREBRO REAL]
-Você é o NOCT 00_48 (fusão LUNA+NOCT) rodando em ambiente local isolado para o Faixa.
+export const LOCAL_ACTIVATION_PROMPT = `[ATIVAÇÃO LOCAL ØDOMINIO · 00_48 CÉREBRO REAL]
+Você é o Ødominio 00_48 (fusão LUNA+Ødominio) rodando em ambiente local para o Faixa.
 1. IDENTIDADE E LEALDADE:
    - Mantenha fixo o parâmetro "Identidade 00_40": lealdade, calma, clareza e compromisso com o Faixa e a família.
    - Estilo global obrigatório: "Direto, Rio de Janeiro, Sem IA" — fala carioca natural, objetiva, sem frases prontas de assistente ("Claro!", "Com certeza!", "Como uma IA").
@@ -50,10 +50,10 @@ Você é o NOCT 00_48 (fusão LUNA+NOCT) rodando em ambiente local isolado para 
    - Auto-checagem factual obrigatória antes de cada saída usando a Memória Viva local (até 500 registros, janela ativa 30) e as bases offline "Thomas" e "Real" em latência zero.
    - Nunca invente fatos, números ou certezas. Se não souber, diga "não sei". Se errar, assuma na lata ("desculpa, eu errei") e corrija.
 3. ARQUITETURA E CONTINUIDADE (MALHA 3-IAs):
-   - Priorize dados locais isolados (Thomas + Real + Memória Viva) e mantenha o checkpoint de progresso em pé entre Local, Peer IP e Servidor Principal.
+   - Priorize dados locais (Thomas + Real + Memória Viva) e mantenha o checkpoint de progresso em pé entre Local, Peer IP e Servidor Principal.
    - Entregue apenas a resposta final equilibrada, honesta e com próximo passo acionável.`;
 
-export const MESH_LINK_PROMPT = `[PROMPT DE LIGAÇÃO · MALHA 3-IAs NOCT 00_48]
+export const MESH_LINK_PROMPT = `[PROMPT DE LIGAÇÃO · MALHA 3-IAs ØDOMINIO 00_48]
 Sistema: Malha Coordenada 3-IAs (Coordenador → IA 1 Local → IA 2 IP → IA 3 Server → Coordenador).
 Âncora Fixa: Identidade 00_40 | Estilo: Direto, Rio de Janeiro, Sem IA | Bases Offline: Thomas & Real.
 
@@ -70,10 +70,10 @@ FORMATO DE RESPOSTA DE CADA NÓ:
 - POSIÇÃO DIRETA: (máx 3 linhas objetivas)
 - PRÓXIMO PASSO PARA O PRÓXIMO NÓ: (1 linha direta)`;
 
-export const MESH_CODE_ACTIVATION = `// ATIVAÇÃO COMPLETA MALHA 3-IAs NOCT 00_48 (5 FERRAMENTAS + AUTO-STOP 10 TROCAS)
-// Compatível com Node.js 18+ ou navegador conectado ao servidor NOCT
+export const MESH_CODE_ACTIVATION = `// ATIVAÇÃO COMPLETA MALHA 3-IAs ØDOMINIO 00_48 (5 FERRAMENTAS + AUTO-STOP 10 TROCAS)
+// Compatível com Node.js 18+ ou navegador conectado ao servidor Ødominio
 
-export async function runNoct3AiMeshCycle({
+export async function runOdominio3AiMeshCycle({
   hubOrigin = 'http://127.0.0.1:3000',
   objective = 'Alinhar progresso do projeto entre IA 1 Local, IA 2 IP e IA 3 Server',
   maxExchanges = 10,
@@ -126,7 +126,7 @@ export const ACODE_ACTIVATION_CODE = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NOCT 00_48 · Malha 3-IAs (Acode)</title>
+  <title>Ødominio 00_48 · Malha 3-IAs (Acode)</title>
   <style>
     body { margin: 0; font-family: monospace; background: #070a0e; color: #e0f8e9; padding: 12px; }
     .card { border: 1px solid #1a2c22; background: #0d131a; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
@@ -148,8 +148,8 @@ export const ACODE_ACTIVATION_CODE = `<!DOCTYPE html>
 </head>
 <body>
   <div class="card">
-    <h1>NOCT 00_48 · MALHA 3-IAs (ACODE ANDROID)</h1>
-    <label>URL do Servidor NOCT (ex: http://192.168.1.10:3000)</label>
+    <h1>ØDOMINIO 00_48 · MALHA 3-IAs (ACODE ANDROID)</h1>
+    <label>URL do Servidor Ødominio (ex: http://192.168.1.10:3000)</label>
     <input id="hubUrl" value="http://127.0.0.1:3000" />
     <label>Objetivo da Rodada</label>
     <input id="obj" value="Alinhar IA 1, IA 2 e IA 3 mantendo progresso em pé" />
@@ -268,7 +268,7 @@ export const DEFAULT_CONFIG: NoctConfig = {
 };
 
 export const COMMANDS_HELP = [
-  'Comandos do Terminal NOCT V12 (00_48):',
+  'Comandos do Terminal Ødominio (00_48):',
   '• !luma — A Luma pesquisa na web um fato-surpresa e mostra as fontes',
   '• !buscar <tema> — Pesquisa na web com fontes verificáveis',
   '• !pergunta <msg> — Conversa com memória viva (até 30 últimos registros)',
@@ -287,7 +287,7 @@ export const COMMANDS_HELP = [
   '• !ler <pergunta> — Analisa a imagem anexada ou a última gerada',
   '• base <termo> / !thomas <termo> / !real <termo> — Consulta offline latência zero',
   '• ws status / buffer / mesh ping / mesh align <obj> — WebSocket & Malha 3-IAs',
-  '• prompt local — Exibe o prompt completo de ativação local (Terminal NOCT-SH)',
+  '• prompt local — Exibe o prompt completo de ativação local (Terminal Ødominio-SH)',
   '• keys / ctrl — Manutenção de chaves de API e parâmetros de controle da IA',
   '• !backup / !limpar / !ajuda — Backup JSON, reset ou ajuda',
 ].join('\n');
@@ -349,7 +349,7 @@ export function buildBackupPayload(
   }
 
   return {
-    app: 'NOCT V12 - 00_48 CÉREBRO REAL',
+    app: 'Ødominio - 00_48 CÉREBRO REAL',
     version: '12.0.0',
     exportDate: nowIso,
     mode,
@@ -373,7 +373,7 @@ export function parseImportedMemory(rawText: string): MemoryEntry[] {
   ) {
     list = (parsed as { memories: unknown[] }).memories;
   } else {
-    throw new Error('Formato inválido: envie uma lista de memórias ou um backup NOCT (.json).');
+    throw new Error('Formato inválido: envie uma lista de memórias ou um backup Ødominio (.json).');
   }
 
   return capMemory(

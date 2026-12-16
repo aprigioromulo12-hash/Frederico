@@ -29,7 +29,7 @@ import {NoctPwa} from '../../services/noct-pwa';
           <div class="flex items-center gap-2 text-[#00ff66]">
             <mat-icon class="!text-[19px] !w-5 !h-5">install_mobile</mat-icon>
             <h2 id="pwa-modal-title" class="font-display text-base font-semibold">
-              Baixar App NOCT V12 (PWA Local)
+              Baixar App Ødominio (PWA Local)
             </h2>
           </div>
           <button
@@ -108,7 +108,7 @@ import {NoctPwa} from '../../services/noct-pwa';
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <a
                 href="/api/download/standalone-zero-deps"
-                download="noct-v12-app-zero-deps.html"
+                download="odominio-app-zero-deps.html"
                 class="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#00ff66] px-3.5 py-2.5 text-xs font-bold text-[#05080a] hover:bg-[#33ff85] transition-colors whitespace-nowrap min-h-[40px]"
               >
                 <mat-icon class="!text-[17px] !w-4 !h-4 leading-none shrink-0">bolt</mat-icon>
@@ -117,7 +117,7 @@ import {NoctPwa} from '../../services/noct-pwa';
 
               <a
                 href="/api/download/zero-deps-app"
-                download="noct-v12-zero-deps-server.zip"
+                download="odominio-zero-deps-server.zip"
                 class="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#00e5ff]/60 bg-[#00e5ff]/15 px-3.5 py-2.5 text-xs font-semibold text-[#00e5ff] hover:bg-[#00e5ff]/25 transition-colors whitespace-nowrap min-h-[40px]"
               >
                 <mat-icon class="!text-[17px] !w-4 !h-4 leading-none shrink-0">dns</mat-icon>
@@ -126,7 +126,7 @@ import {NoctPwa} from '../../services/noct-pwa';
 
               <a
                 href="/api/download/portable"
-                download="noct-v12-mobile-app.html"
+                download="odominio-mobile-app.html"
                 class="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#1a2c22] bg-[#0d131a] px-3.5 py-2 text-xs font-medium text-[#e0f8e9] hover:border-[#00ff66]/50 transition-colors whitespace-nowrap min-h-[38px]"
               >
                 <mat-icon class="!text-[16px] !w-4 !h-4 leading-none shrink-0">smartphone</mat-icon>
@@ -135,7 +135,7 @@ import {NoctPwa} from '../../services/noct-pwa';
 
               <a
                 href="/api/download/android-app"
-                download="noct-v12-android-app.zip"
+                download="odominio-android-app.zip"
                 class="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#1a2c22] bg-[#0d131a] px-3.5 py-2 text-xs font-medium text-[#e0f8e9] hover:border-[#00e5ff]/50 transition-colors whitespace-nowrap min-h-[38px]"
               >
                 <mat-icon class="!text-[16px] !w-4 !h-4 leading-none shrink-0">android</mat-icon>
@@ -172,7 +172,7 @@ import {NoctPwa} from '../../services/noct-pwa';
             </div>
 
             <p class="text-[11px] leading-relaxed text-[#88b398]">
-              • <strong class="text-[#e0f8e9]">App Zero Dependências (.html):</strong> 0 npm, 0 CDN — roda 100% offline com Chat, Terminal NOCT-SH e verificador WebCrypto embutido.<br />
+              • <strong class="text-[#e0f8e9]">App Zero Dependências (.html):</strong> 0 npm, 0 CDN — roda 100% offline com Chat, Terminal Ødominio-SH e verificador WebCrypto embutido.<br />
               • <strong class="text-[#e0f8e9]">Servidor Zero-Deps (.zip):</strong> servidor Node puro (<code class="text-[#00e5ff]">dependencies: &#123;&#125;</code>) sem <code class="text-[#00e5ff]">node_modules</code>.
             </p>
           </div>
@@ -286,7 +286,7 @@ export class PwaInstallModal {
   protected async triggerNativeInstall(): Promise<void> {
     const outcome = await this.pwa.promptInstall();
     if (outcome === 'accepted') {
-      this.statusNotice.set('NOCT V12 instalado no dispositivo com cache local 100%!');
+      this.statusNotice.set('Ødominio instalado no dispositivo com cache local 100%!');
     } else if (outcome === 'dismissed') {
       this.statusNotice.set('Instalação cancelada. Você pode tentar novamente quando quiser.');
     }

@@ -176,7 +176,7 @@ export function collectProjectBundleEntries(
           item,
         );
         entries.push({
-          path: `noct-v12/${rel}`,
+          path: `odominio/${rel}`,
           data,
           compress: !alreadyCompressed,
         });

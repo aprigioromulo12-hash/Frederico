@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "NOCT V12 - 00_48 Cérebro Real",
-  "short_name": "NOCT V12",
-  "description": "Terminal operacional cyberpunk NOCT V12 (00_48) com memória viva local, Key 8.8, Modo 3s, análise Win vs Red e voz em tempo real.",
+  "name": "Ødominio - 00_48 Cérebro Real",
+  "short_name": "Ødominio",
+  "description": "Terminal operacional Ødominio (00_48) com memória viva local, Key 8.8, Modo 3s, análise Win vs Red e voz em tempo real.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

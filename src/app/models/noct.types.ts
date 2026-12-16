@@ -143,12 +143,6 @@ export interface ThinkResponse {
   keySlot?: ApiKeySlot;
   latencyMs?: number;
   usage?: ApiTokenUsage;
-  contextInjection?: {
-    protocol: string;
-    basesHitCount: number;
-    latencyMs: number;
-    integritySha256: string;
-  };
   sources?: WebSearchSource[];
 }
 
@@ -219,7 +213,7 @@ export interface MeshNodeConfig {
   model: string;
   enabled: boolean;
   timeoutMs: number;
-  status?: 'online' | 'offline' | 'standby';
+  status?: 'online' | 'offline';
   lastLatencyMs?: number;
   lastError?: string;
 }
@@ -357,35 +351,12 @@ export interface OfflineContextRecord {
   updatedAt: string;
 }
 
-export interface OfflineBasesIntegrity {
-  valid: boolean;
-  thomasCount: number;
-  realCount: number;
-  thomasSha256: string;
-  realSha256: string;
-  combinedSha256: string;
-  verifiedAt: string;
-}
-
-export interface IsolatedEnvConfig {
-  isolatedMode: boolean;
-  targetDirectory: string;
-  memoryPoolMb: number;
-  contextInjectionProtocol: 'thomas-real-hybrid-v1';
-  zeroLatencyCacheEnabled: boolean;
-  liveMemorySyncEnabled: boolean;
-  syncedLiveMemoryCount: number;
-  lastSyncedAt: string;
-}
-
 export interface OfflineContextState {
   syncedAt: string;
   identityAnchor: 'Identidade 00_40';
   styleFilter: 'Direto, Rio de Janeiro, Sem IA';
   selfFactCheck: true;
   bases: Record<OfflineContextBaseId, OfflineContextRecord[]>;
-  integrity?: OfflineBasesIntegrity;
-  environment?: IsolatedEnvConfig;
 }
 
 

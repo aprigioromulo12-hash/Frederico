@@ -13,12 +13,12 @@ import {
 import {buildPortableHtmlApp} from './portable-app';
 
 test('crc32 and createZipArchive produce a valid PKZIP stream with readable deflated content', () => {
-  const hello = Buffer.from('NOCT V12 - 00_48 Cérebro Real!'.repeat(12), 'utf-8');
+  const hello = Buffer.from('Ødominio - 00_48 Cérebro Real!'.repeat(12), 'utf-8');
   assert.equal(crc32(Buffer.from('123456789')), 0xcbf43926);
 
   const archive = createZipArchive([
-    {path: 'noct-v12/README.txt', data: hello, compress: true},
-    {path: 'noct-v12/tiny.txt', data: Buffer.from('ok'), compress: false},
+    {path: 'odominio/README.txt', data: hello, compress: true},
+    {path: 'odominio/tiny.txt', data: Buffer.from('ok'), compress: false},
   ]);
 
   // Verify Local File Header signature PK\x03\x04 and End of Central Directory signature PK\x05\x06
@@ -51,15 +51,15 @@ test('isExcludedBundlePath blocks secrets and build directories', () => {
 });
 
 test('collectProjectBundleEntries includes manifest/src and skips .env', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'noct-zip-'));
+  const dir = mkdtempSync(join(tmpdir(), 'odominio-zip-'));
   try {
-    writeFileSync(join(dir, 'package.json'), '{"name":"noct-v12"}');
+    writeFileSync(join(dir, 'package.json'), '{"name":"odominio"}');
     writeFileSync(join(dir, '.env'), 'SECRET=123');
     writeFileSync(join(dir, '.env.example'), 'GEMINI_API_KEY=');
     const entries = collectProjectBundleEntries(dir);
     const paths = entries.map((e) => e.path);
-    assert.ok(paths.includes('noct-v12/package.json'));
-    assert.ok(paths.includes('noct-v12/.env.example'));
+    assert.ok(paths.includes('odominio/package.json'));
+    assert.ok(paths.includes('odominio/.env.example'));
     assert.equal(paths.some((p) => p.endsWith('/.env')), false);
   } finally {
     rmSync(dir, {recursive: true, force: true});
@@ -68,8 +68,8 @@ test('collectProjectBundleEntries includes manifest/src and skips .env', () => {
 
 test('buildPortableHtmlApp generates standalone offline HTML without API key fields', () => {
   const html = buildPortableHtmlApp('https://example.run.app');
-  assert.match(html, /NOCT V12 — App Mobile \+ Terminal \+ Certificado 00_48/);
-  assert.match(html, /NOCT-SH/);
+  assert.match(html, /Ødominio — App Mobile \+ Terminal \+ Certificado 00_48/);
+  assert.match(html, /Ødominio-SH/);
   assert.match(html, /!ajuda/);
   assert.match(html, /https:\/\/example\.run\.app/);
   assert.equal(/GEMINI_KEY|FAL_KEY|type="password"/i.test(html), false);

@@ -153,7 +153,7 @@ test('filterMemory filters by text query and role', () => {
 
 test('buildBackupPayload and parseImportedMemory round-trip cleanly', () => {
   const items: MemoryEntry[] = [
-    { id: '1', role: 'faixa', text: 'Oi NOCT', data: '11:00' },
+    { id: '1', role: 'faixa', text: 'Oi Ødominio', data: '11:00' },
     {
       id: '2',
       role: 'luna',
@@ -384,7 +384,7 @@ test('PWA manifest.json and service worker precache all required cyberpunk icons
   };
 
   assert.equal(manifest.id, '/');
-  assert.equal(manifest.short_name, 'NOCT V12');
+  assert.equal(manifest.short_name, 'Ødominio');
   assert.ok((manifest.short_name?.length ?? 0) <= 12);
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.scope, '/');
@@ -414,7 +414,7 @@ test('PWA manifest.json and service worker precache all required cyberpunk icons
   assert.match(swSource, /pwa-512x512\.png/);
 });
 
-test('NOCT 00_48 defaults enable direct chat, deep balanced reasoning, unpinned UI, no CRT, and local activation prompt', () => {
+test('Ødominio 00_48 defaults enable direct chat, deep balanced reasoning, unpinned UI, no CRT, and local activation prompt', () => {
   assert.equal(DEFAULT_CONFIG.directMode, true);
   assert.equal(DEFAULT_CONFIG.crtEffect, false);
   assert.equal(DEFAULT_UI_LAYOUT.editorPinned, false);
