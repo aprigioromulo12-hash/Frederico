@@ -113,18 +113,20 @@ function broadcastMeshWs(payload: unknown, excludeWs?: WebSocket): void {
 }
 
 const STANDARD_TEXT_MODELS = new Set([
-  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
 ]);
 
-const DEDICATED_KEY88_TEXT_MODELS = new Set([
-  'gemini-4-hydrogen',
+const RESERVE_TEXT_MODELS = new Set([
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
-  'gemini-4-neon',
   'gemini-4-argon',
-  'gemini-4-carbon',
 ]);
 
+// ponte: o resto do código ainda usa o nome antigo
+const DEDICATED_KEY88_TEXT_MODELS = RESERVE_TEXT_MODELS;
 const ALLOWED_VOICES = new Set(['Puck', 'Charon', 'Kore', 'Fenrir', 'Zephyr']);
 
 function getDedicatedKey88Secret(): string {
